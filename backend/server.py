@@ -1020,11 +1020,27 @@ async def initialize_data():
     ]
     await db.games.insert_many(games)
     
-    # Create sample rewards
+    # Create sample rewards with tier progression
     rewards = [
-        {"id": str(uuid.uuid4()), "slug": "5-off", "name": "$5 Off", "description": "$5 off your next purchase", "points_required": 100, "discount_type": "fixed", "discount_value": 500},
-        {"id": str(uuid.uuid4()), "slug": "10-percent-off", "name": "10% Off", "description": "10% off your entire order", "points_required": 250, "discount_type": "percentage", "discount_value": 10},
-        {"id": str(uuid.uuid4()), "slug": "free-product", "name": "Free Product", "description": "Choose any product for free", "points_required": 500, "discount_type": "fixed", "discount_value": 2500}
+        # Bronze Tier Rewards
+        {"id": str(uuid.uuid4()), "slug": "starter-5-off", "name": "Starter Glow - $5 Off", "description": "$5 off your next purchase (Bronze+)", "points_required": 50, "discount_type": "fixed", "discount_value": 500},
+        {"id": str(uuid.uuid4()), "slug": "sample-product", "name": "Sample Size Product", "description": "Get a deluxe sample of any product (Bronze+)", "points_required": 100, "discount_type": "fixed", "discount_value": 500},
+        
+        # Silver Tier Rewards
+        {"id": str(uuid.uuid4()), "slug": "silver-10-off", "name": "Silver Radiance - $10 Off", "description": "$10 off your order (Silver+)", "points_required": 200, "discount_type": "fixed", "discount_value": 1000},
+        {"id": str(uuid.uuid4()), "slug": "free-shipping", "name": "Free Cosmic Shipping", "description": "Free shipping on your next order (Silver+)", "points_required": 150, "discount_type": "percentage", "discount_value": 0},
+        
+        # Gold Tier Rewards
+        {"id": str(uuid.uuid4()), "slug": "gold-15-percent", "name": "Golden Glow - 15% Off", "description": "15% off your entire order (Gold+)", "points_required": 300, "discount_type": "percentage", "discount_value": 15},
+        {"id": str(uuid.uuid4()), "slug": "full-size-product", "name": "Full Size Product", "description": "Choose any full-size product for free (Gold+)", "points_required": 500, "discount_type": "fixed", "discount_value": 2500},
+        
+        # Platinum Tier Rewards
+        {"id": str(uuid.uuid4()), "slug": "platinum-bundle", "name": "Platinum Bundle", "description": "Exclusive bundle worth $50 (Platinum+)", "points_required": 750, "discount_type": "fixed", "discount_value": 5000},
+        {"id": str(uuid.uuid4()), "slug": "vip-consultation", "name": "VIP Skincare Consultation", "description": "1-on-1 consultation with our founder (Platinum+)", "points_required": 1000, "discount_type": "fixed", "discount_value": 0},
+        
+        # Diamond Tier Rewards
+        {"id": str(uuid.uuid4()), "slug": "diamond-experience", "name": "Diamond Celestial Experience", "description": "Exclusive spa day + product collection (Diamond)", "points_required": 2000, "discount_type": "fixed", "discount_value": 15000},
+        {"id": str(uuid.uuid4()), "slug": "lifetime-discount", "name": "Lifetime 25% Discount", "description": "Permanent 25% off all future purchases (Diamond)", "points_required": 3000, "discount_type": "percentage", "discount_value": 25}
     ]
     await db.rewards.insert_many(rewards)
     

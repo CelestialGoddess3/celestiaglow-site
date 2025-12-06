@@ -788,15 +788,49 @@ async def award_loyalty_points(user_id: str, points: int, reason: str):
         account = account_obj.model_dump()
         await db.loyalty_accounts.insert_one(account)
     
-    # Update points
-    new_points = account["points"] + points
+    # Check subscription for bonus multiplier
+    subscription = await db.subscriptions.find_one({"user_id": user_id, "status": "active"}, {"_id": 0})
+    bonus_multiplier = 1.5 if subscription else 1.0
     
-    # Update tier
+    # Apply bonus for subscribers
+    final_points = int(points * bonus_multiplier)
+    
+    # Update points
+    new_points = account["points"] + final_points
+    
+    # Enhanced tier system with more levels
     tier = "bronze"
-    if new_points >= 1000:
-        tier = "gold"
+    tier_benefits = "5% discount on purchases"
+    
+    if new_points >= 2000:
+        tier = "diamond"
+        tier_benefits = "20% discount + exclusive early access to new products"
+    elif new_points >= 1000:
+        tier = "platinum"
+        tier_benefits = "15% discount + free shipping"
     elif new_points >= 500:
+        tier = "gold"
+        tier_benefits = "10% discount + priority support"
+    elif new_points >= 200:
         tier = "silver"
+        tier_benefits = "7% discount"
+    
+    # Check for tier upgrade
+    old_tier = account.get("tier", "bronze")
+    if old_tier != tier:
+        # Tier upgrade bonus
+        tier_bonus_points = {"silver": 25, "gold": 50, "platinum": 100, "diamond": 200}
+        if tier in tier_bonus_points:
+            new_points += tier_bonus_points[tier]
+            # Record tier upgrade bonus
+            bonus_transaction = LoyaltyTransaction(
+                user_id=user_id,
+                delta_points=tier_bonus_points[tier],
+                reason=f"Tier Upgrade Bonus: {tier.upper()}"
+            )
+            bonus_doc = bonus_transaction.model_dump()
+            bonus_doc['created_at'] = bonus_doc['created_at'].isoformat()
+            await db.loyalty_transactions.insert_one(bonus_doc)
     
     await db.loyalty_accounts.update_one(
         {"user_id": user_id},
@@ -806,8 +840,8 @@ async def award_loyalty_points(user_id: str, points: int, reason: str):
     # Record transaction
     transaction = LoyaltyTransaction(
         user_id=user_id,
-        delta_points=points,
-        reason=reason
+        delta_points=final_points,
+        reason=reason + (f" (Subscriber {bonus_multiplier}x bonus)" if subscription else "")
     )
     trans_doc = transaction.model_dump()
     trans_doc['created_at'] = trans_doc['created_at'].isoformat()

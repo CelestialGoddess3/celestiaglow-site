@@ -175,13 +175,88 @@ const ProfilePage = () => {
               <div className="glass-card rounded-2xl p-6 space-y-4" data-testid="loyalty-card">
                 <div className="flex items-center gap-3 mb-4">
                   <Trophy className="w-6 h-6 text-yellow-400" />
-                  <h3 className="text-xl font-semibold" style={{ fontFamily: 'Playfair Display, serif' }}>Loyalty Points</h3>
+                  <h3 className="text-xl font-semibold" style={{ fontFamily: 'Playfair Display, serif' }}>Loyalty Rewards</h3>
                 </div>
-                <div className="text-center py-6">
+                <div className="text-center py-4 space-y-3">
                   <p className="text-5xl font-bold text-purple-400 mb-2" data-testid="loyalty-points-value">{loyaltyAccount.points}</p>
-                  <span className="px-4 py-2 rounded-full bg-purple-400/20 text-purple-300 capitalize">
+                  <span className={`px-4 py-2 rounded-full capitalize font-semibold ${
+                    loyaltyAccount.tier === 'diamond' ? 'bg-gradient-to-r from-cyan-400 to-blue-400 text-white' :
+                    loyaltyAccount.tier === 'platinum' ? 'bg-gradient-to-r from-gray-300 to-gray-400 text-black' :
+                    loyaltyAccount.tier === 'gold' ? 'bg-gradient-to-r from-yellow-400 to-orange-400 text-black' :
+                    loyaltyAccount.tier === 'silver' ? 'bg-gray-300 text-gray-800' :
+                    'bg-amber-700 text-white'
+                  }`}>
                     {loyaltyAccount.tier} Tier
                   </span>
+                  
+                  {/* Tier Progress */}
+                  <div className="pt-4 space-y-2">
+                    <div className="flex justify-between text-sm text-purple-300">
+                      <span>Progress to next tier</span>
+                      <span className="font-semibold">
+                        {loyaltyAccount.tier === 'diamond' ? 'Max Level!' :
+                         loyaltyAccount.tier === 'platinum' ? `${2000 - loyaltyAccount.points} pts to Diamond` :
+                         loyaltyAccount.tier === 'gold' ? `${1000 - loyaltyAccount.points} pts to Platinum` :
+                         loyaltyAccount.tier === 'silver' ? `${500 - loyaltyAccount.points} pts to Gold` :
+                         `${200 - loyaltyAccount.points} pts to Silver`}
+                      </span>
+                    </div>
+                    {loyaltyAccount.tier !== 'diamond' && (
+                      <div className="w-full bg-white/10 rounded-full h-2">
+                        <div 
+                          className="bg-gradient-to-r from-purple-400 to-pink-400 h-2 rounded-full transition-all"
+                          style={{
+                            width: `${
+                              loyaltyAccount.tier === 'platinum' ? ((loyaltyAccount.points - 1000) / 1000) * 100 :
+                              loyaltyAccount.tier === 'gold' ? ((loyaltyAccount.points - 500) / 500) * 100 :
+                              loyaltyAccount.tier === 'silver' ? ((loyaltyAccount.points - 200) / 300) * 100 :
+                              (loyaltyAccount.points / 200) * 100
+                            }%`
+                          }}
+                        />
+                      </div>
+                    )}
+                  </div>
+                  
+                  {/* Tier Benefits */}
+                  <div className="pt-4 text-left">
+                    <p className="text-sm font-semibold text-purple-300 mb-2">Your Benefits:</p>
+                    <ul className="text-sm text-purple-200 space-y-1">
+                      {loyaltyAccount.tier === 'diamond' && (
+                        <>
+                          <li>• 20% discount on all purchases</li>
+                          <li>• Exclusive early access to new products</li>
+                          <li>• VIP priority support</li>
+                          <li>• Free express shipping</li>
+                        </>
+                      )}
+                      {loyaltyAccount.tier === 'platinum' && (
+                        <>
+                          <li>• 15% discount on all purchases</li>
+                          <li>• Free standard shipping</li>
+                          <li>• Priority customer support</li>
+                        </>
+                      )}
+                      {loyaltyAccount.tier === 'gold' && (
+                        <>
+                          <li>• 10% discount on purchases</li>
+                          <li>• Priority customer support</li>
+                        </>
+                      )}
+                      {loyaltyAccount.tier === 'silver' && (
+                        <>
+                          <li>• 7% discount on purchases</li>
+                          <li>• Standard support</li>
+                        </>
+                      )}
+                      {loyaltyAccount.tier === 'bronze' && (
+                        <>
+                          <li>• 5% discount on purchases</li>
+                          <li>• Earn points on every order</li>
+                        </>
+                      )}
+                    </ul>
+                  </div>
                 </div>
               </div>
             )}

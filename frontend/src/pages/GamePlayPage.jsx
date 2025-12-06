@@ -416,15 +416,22 @@ const GamePlayPage = () => {
           )}
 
           {/* Bingo */}
-          {game.slug === 'celestial-bingo' && (
+          {game.slug === 'celestial-bingo' && gameState !== 'completed' && (
             <div className="space-y-6">
               <div className="flex justify-between items-center">
                 <div className="text-xl font-semibold text-purple-300">
                   {currentNumber && <span className="text-4xl text-pink-400">{currentNumber}</span>}
                 </div>
-                <Button onClick={callNumber} disabled={bingoWin} className="rounded-full bg-gradient-to-r from-cyan-400 to-blue-400 text-black font-semibold">
-                  Call Number
-                </Button>
+                <div className="flex items-center gap-4">
+                  <div className={`text-2xl font-bold ${
+                    bingoTimeLeft < 30 ? 'text-red-400 animate-pulse' : 'text-purple-400'
+                  }`}>
+                    {Math.floor(bingoTimeLeft / 60)}:{(bingoTimeLeft % 60).toString().padStart(2, '0')}
+                  </div>
+                  <Button onClick={callNumber} disabled={bingoWin || bingoTimeLeft === 0} className="rounded-full bg-gradient-to-r from-cyan-400 to-blue-400 text-black font-semibold">
+                    Call Number
+                  </Button>
+                </div>
               </div>
               <div className="grid grid-cols-5 gap-2">
                 {bingoBoard.map((cell, index) => (

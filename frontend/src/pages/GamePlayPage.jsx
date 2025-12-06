@@ -210,6 +210,11 @@ const GamePlayPage = () => {
 
   // Bingo Logic
   const callNumber = () => {
+    // Start timer on first call
+    if (!bingoTimerActive) {
+      setBingoTimerActive(true);
+    }
+    
     const remaining = Array.from({ length: 75 }, (_, i) => i + 1).filter(n => !calledNumbers.includes(n));
     if (remaining.length === 0) return;
     

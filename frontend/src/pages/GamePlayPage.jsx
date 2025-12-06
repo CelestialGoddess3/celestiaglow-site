@@ -42,6 +42,16 @@ const GamePlayPage = () => {
   const [wordPuzzle, setWordPuzzle] = useState({ word: '', hint: '', guessed: [], attempts: 6 });
   const [puzzleInput, setPuzzleInput] = useState('');
 
+  // Jump Game State
+  const [jumpGame, setJumpGame] = useState({
+    playerY: 0,
+    isJumping: false,
+    obstacles: [],
+    gameSpeed: 5,
+    distance: 0,
+    isPlaying: false
+  });
+
   useEffect(() => {
     loadGame();
   }, [slug]);

@@ -103,7 +103,24 @@ const GamePlayPage = () => {
     setCurrentNumber(null);
     setBingoWin(false);
     setScore(0);
+    setBingoTimeLeft(150);
+    setBingoTimerActive(false);
   };
+
+  // Bingo timer effect
+  useEffect(() => {
+    if (game?.slug === 'celestial-bingo' && bingoTimerActive && bingoTimeLeft > 0 && !bingoWin) {
+      const timer = setTimeout(() => {
+        setBingoTimeLeft(bingoTimeLeft - 1);
+      }, 1000);
+      return () => clearTimeout(timer);
+    } else if (bingoTimeLeft === 0 && !bingoWin) {
+      // Time's up! Game over
+      toast.error('Time\'s up! Try again for better luck.');
+      setGameState('completed');
+      setBingoTimerActive(false);
+    }
+  }, [bingoTimerActive, bingoTimeLeft, bingoWin, game]);
 
   const initializeTrivia = () => {
     const questions = [

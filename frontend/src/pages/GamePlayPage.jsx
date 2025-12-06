@@ -29,6 +29,8 @@ const GamePlayPage = () => {
   const [calledNumbers, setCalledNumbers] = useState([]);
   const [currentNumber, setCurrentNumber] = useState(null);
   const [bingoWin, setBingoWin] = useState(false);
+  const [bingoTimeLeft, setBingoTimeLeft] = useState(150); // 2.5 minutes = 150 seconds
+  const [bingoTimerActive, setBingoTimerActive] = useState(false);
 
   // Trivia State
   const [triviaQuestions, setTriviaQuestions] = useState([]);

@@ -637,6 +637,75 @@ const GamePlayPage = () => {
               )}
             </div>
           )}
+
+          {/* Cosmic Jump Game */}
+          {game.slug === 'cosmic-jump' && (
+            <div className="space-y-6">
+              <div className="text-center space-y-2">
+                <p className="text-2xl font-bold text-purple-400">Distance: {Math.floor(jumpGame.distance / 10)}m</p>
+                <p className="text-sm text-purple-300">Press SPACE or click to jump!</p>
+              </div>
+              
+              {/* Game Canvas */}
+              <div 
+                className="relative w-full h-64 bg-gradient-to-b from-purple-900/30 to-black rounded-xl border border-purple-400/30 overflow-hidden cursor-pointer"
+                onClick={handleJump}
+                onKeyDown={(e) => e.key === ' ' && handleJump()}
+                tabIndex={0}
+              >
+                {/* Ground */}
+                <div className="absolute bottom-0 left-0 right-0 h-2 bg-purple-400/50"></div>
+                
+                {/* Player */}
+                <div 
+                  className="absolute bottom-0 left-24 w-10 h-12 bg-gradient-to-r from-pink-400 to-purple-400 rounded transition-all duration-300"
+                  style={{ transform: `translateY(-${jumpGame.playerY}px)` }}
+                >
+                  <div className="absolute -top-2 left-1/2 transform -translate-x-1/2 w-6 h-6 bg-purple-300 rounded-full"></div>
+                </div>
+                
+                {/* Obstacles */}
+                {jumpGame.obstacles.map((obs, i) => (
+                  <div
+                    key={i}
+                    className="absolute bottom-0 bg-gradient-to-t from-cyan-600 to-cyan-400 rounded-t"
+                    style={{
+                      left: `${obs.x}px`,
+                      width: '30px',
+                      height: `${obs.height}px`
+                    }}
+                  ></div>
+                ))}
+                
+                {/* Start/Game Over Overlay */}
+                {!jumpGame.isPlaying && (
+                  <div className="absolute inset-0 flex items-center justify-center bg-black/50 backdrop-blur-sm">
+                    <div className="text-center space-y-4">
+                      {score > 0 ? (
+                        <>
+                          <p className="text-3xl font-bold text-purple-400">Game Over!</p>
+                          <p className="text-xl text-purple-300">Distance: {Math.floor(jumpGame.distance / 10)}m</p>
+                          <p className="text-lg text-purple-300">Earned {score} points!</p>
+                        </>
+                      ) : (
+                        <p className="text-2xl font-semibold text-purple-300">Ready to Jump?</p>
+                      )}
+                      <Button 
+                        onClick={startJumpGame} 
+                        className="rounded-full bg-gradient-to-r from-purple-400 to-pink-400 text-black font-semibold hover:opacity-90 px-8 py-4"
+                      >
+                        {score > 0 ? 'Play Again' : 'Start Game'}
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </div>
+              
+              <div className="text-center text-sm text-purple-300">
+                <p>Tip: Time your jumps to avoid the cosmic obstacles!</p>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

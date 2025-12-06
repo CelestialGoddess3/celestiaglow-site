@@ -11,7 +11,7 @@ from datetime import datetime
 from typing import Dict, Any, Optional
 
 class CelestiaGlowAPITester:
-    def __init__(self, base_url="https://celestiaglow.preview.emergentagent.com"):
+    def __init__(self, base_url="https://glow-shop-9.preview.emergentagent.com"):
         self.base_url = base_url
         self.api_url = f"{base_url}/api"
         self.token = None

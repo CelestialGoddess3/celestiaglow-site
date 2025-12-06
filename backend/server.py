@@ -978,8 +978,11 @@ async def initialize_data():
     
     # Create sample games
     games = [
-        {"id": str(uuid.uuid4()), "slug": "glow-match", "name": "Glow Match", "description": "Match celestial ingredients to earn points"},
-        {"id": str(uuid.uuid4()), "slug": "cosmic-wheel", "name": "Cosmic Wheel", "description": "Spin the wheel for bonus loyalty points"}
+        {"id": str(uuid.uuid4()), "slug": "cosmic-wheel", "name": "Cosmic Wheel", "description": "Spin the celestial wheel for instant bonus loyalty points"},
+        {"id": str(uuid.uuid4()), "slug": "glow-match", "name": "Memory Glow", "description": "Match pairs of celestial symbols in this memory challenge"},
+        {"id": str(uuid.uuid4()), "slug": "celestial-bingo", "name": "Celestial Bingo", "description": "Play cosmic bingo and mark your way to a stellar win"},
+        {"id": str(uuid.uuid4()), "slug": "glow-trivia", "name": "Glow Trivia", "description": "Test your skincare knowledge with wellness trivia"},
+        {"id": str(uuid.uuid4()), "slug": "word-glow", "name": "Word Glow Puzzle", "description": "Guess the hidden wellness word letter by letter"}
     ]
     await db.games.insert_many(games)
     

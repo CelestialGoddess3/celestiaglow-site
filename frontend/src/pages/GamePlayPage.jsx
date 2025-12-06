@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
-import { ArrowLeft, RotateCw, Trophy } from 'lucide-react';
+import { ArrowLeft, RotateCw, Trophy, CheckCircle } from 'lucide-react';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -12,12 +12,33 @@ const GamePlayPage = () => {
   const navigate = useNavigate();
   const [game, setGame] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [playing, setPlaying] = useState(false);
   const [score, setScore] = useState(0);
+  const [gameState, setGameState] = useState('ready'); // ready, playing, completed
+
+  // Spin Wheel State
   const [spinning, setSpinning] = useState(false);
+
+  // Memory Game State
   const [cards, setCards] = useState([]);
   const [flipped, setFlipped] = useState([]);
   const [matched, setMatched] = useState([]);
+  const [moves, setMoves] = useState(0);
+
+  // Bingo State
+  const [bingoBoard, setBingoBoard] = useState([]);
+  const [calledNumbers, setCalledNumbers] = useState([]);
+  const [currentNumber, setCurrentNumber] = useState(null);
+  const [bingoWin, setBingoWin] = useState(false);
+
+  // Trivia State
+  const [triviaQuestions, setTriviaQuestions] = useState([]);
+  const [currentQuestion, setCurrentQuestion] = useState(0);
+  const [triviaScore, setTriviaScore] = useState(0);
+  const [selectedAnswer, setSelectedAnswer] = useState(null);
+
+  // Word Puzzle State
+  const [wordPuzzle, setWordPuzzle] = useState({ word: '', hint: '', guessed: [], attempts: 6 });
+  const [puzzleInput, setPuzzleInput] = useState('');
 
   useEffect(() => {
     loadGame();
@@ -27,9 +48,7 @@ const GamePlayPage = () => {
     try {
       const res = await axios.get(`${API}/games/${slug}`);
       setGame(res.data);
-      if (res.data.slug === 'glow-match') {
-        initializeMemoryGame();
-      }
+      initializeGame(res.data);
     } catch (error) {
       console.error('Error loading game:', error);
       toast.error('Game not found');
@@ -39,31 +58,118 @@ const GamePlayPage = () => {
     }
   };
 
+  const initializeGame = (gameData) => {
+    if (gameData.slug === 'glow-match') {
+      initializeMemoryGame();
+    } else if (gameData.slug === 'celestial-bingo') {
+      initializeBingo();
+    } else if (gameData.slug === 'glow-trivia') {
+      initializeTrivia();
+    } else if (gameData.slug === 'word-glow') {
+      initializeWordPuzzle();
+    }
+  };
+
   const initializeMemoryGame = () => {
-    const symbols = ['✨', '🌙', '⭐', '💜', '🌸', '🧚', '✨', '🌙', '⭐', '💜', '🌸', '🧚'];
+    const symbols = ['✨', '🌙', '⭐', '💜', '🌸', '🧘', '🕯️', '🦋', '✨', '🌙', '⭐', '💜', '🌸', '🧘', '🕯️', '🦋'];
     const shuffled = symbols.sort(() => Math.random() - 0.5);
     setCards(shuffled);
     setFlipped([]);
     setMatched([]);
+    setMoves(0);
     setScore(0);
   };
 
+  const initializeBingo = () => {
+    const board = [];
+    const usedNumbers = new Set();
+    
+    for (let i = 0; i < 25; i++) {
+      if (i === 12) {
+        board.push({ number: 'FREE', marked: true });
+      } else {
+        let num;
+        do {
+          num = Math.floor(Math.random() * 75) + 1;
+        } while (usedNumbers.has(num));
+        usedNumbers.add(num);
+        board.push({ number: num, marked: false });
+      }
+    }
+    setBingoBoard(board);
+    setCalledNumbers([]);
+    setCurrentNumber(null);
+    setBingoWin(false);
+    setScore(0);
+  };
+
+  const initializeTrivia = () => {
+    const questions = [
+      {
+        question: "Which ingredient is known for soothing eczema-prone skin?",
+        options: ["Shea Butter", "Alcohol", "Fragrance", "Parabens"],
+        correct: 0
+      },
+      {
+        question: "What does 'hypoallergenic' mean?",
+        options: ["Has fragrance", "Less likely to cause allergic reactions", "Contains vitamins", "Oil-free"],
+        correct: 1
+      },
+      {
+        question: "Which oil is excellent for sensitive skin?",
+        options: ["Gasoline", "Coconut Oil", "Motor Oil", "Paint Thinner"],
+        correct: 1
+      },
+      {
+        question: "Aloe vera is known for its _____ properties?",
+        options: ["Drying", "Irritating", "Soothing", "Acidic"],
+        correct: 2
+      },
+      {
+        question: "What time of day is best for a calming skincare routine?",
+        options: ["Morning", "Afternoon", "Evening", "Midnight"],
+        correct: 2
+      }
+    ];
+    setTriviaQuestions(questions);
+    setCurrentQuestion(0);
+    setTriviaScore(0);
+    setSelectedAnswer(null);
+    setScore(0);
+  };
+
+  const initializeWordPuzzle = () => {
+    const puzzles = [
+      { word: 'LAVENDER', hint: 'A calming purple flower used in skincare' },
+      { word: 'MOISTURE', hint: 'What dry skin needs most' },
+      { word: 'SERUM', hint: 'Concentrated skincare treatment' },
+      { word: 'GLOW', hint: 'Radiant healthy skin appearance' },
+      { word: 'BUTTER', hint: 'Rich, creamy body moisturizer' }
+    ];
+    const selected = puzzles[Math.floor(Math.random() * puzzles.length)];
+    setWordPuzzle({ ...selected, guessed: [], attempts: 6 });
+    setPuzzleInput('');
+    setScore(0);
+  };
+
+  // Memory Game Logic
   const handleCardClick = (index) => {
     if (flipped.length === 2 || flipped.includes(index) || matched.includes(index)) return;
 
     const newFlipped = [...flipped, index];
     setFlipped(newFlipped);
+    setMoves(moves + 1);
 
     if (newFlipped.length === 2) {
       const [first, second] = newFlipped;
       if (cards[first] === cards[second]) {
         setMatched([...matched, first, second]);
-        setScore(score + 10);
+        setScore(score + 15);
         setFlipped([]);
         
-        // Check if game is complete
         if (matched.length + 2 === cards.length) {
-          setTimeout(() => submitScore(score + 10), 500);
+          const finalScore = score + 15 + Math.max(0, 100 - moves * 2);
+          setTimeout(() => submitScore(finalScore), 500);
         }
       } else {
         setTimeout(() => setFlipped([]), 1000);
@@ -71,15 +177,111 @@ const GamePlayPage = () => {
     }
   };
 
+  // Spin Wheel Logic
   const spinWheel = async () => {
     setSpinning(true);
-    const randomScore = Math.floor(Math.random() * 100) + 10;
+    const randomScore = Math.floor(Math.random() * 100) + 20;
     
     setTimeout(() => {
       setScore(randomScore);
       setSpinning(false);
       submitScore(randomScore);
     }, 2000);
+  };
+
+  // Bingo Logic
+  const callNumber = () => {
+    const remaining = Array.from({ length: 75 }, (_, i) => i + 1).filter(n => !calledNumbers.includes(n));
+    if (remaining.length === 0) return;
+    
+    const newNumber = remaining[Math.floor(Math.random() * remaining.length)];
+    setCurrentNumber(newNumber);
+    setCalledNumbers([...calledNumbers, newNumber]);
+    
+    // Auto-mark if on board
+    const newBoard = bingoBoard.map(cell => 
+      cell.number === newNumber ? { ...cell, marked: true } : cell
+    );
+    setBingoBoard(newBoard);
+    
+    checkBingo(newBoard);
+  };
+
+  const markCell = (index) => {
+    if (bingoBoard[index].number === 'FREE' || !calledNumbers.includes(bingoBoard[index].number)) return;
+    
+    const newBoard = [...bingoBoard];
+    newBoard[index].marked = !newBoard[index].marked;
+    setBingoBoard(newBoard);
+    checkBingo(newBoard);
+  };
+
+  const checkBingo = (board) => {
+    const patterns = [
+      [0,1,2,3,4], [5,6,7,8,9], [10,11,12,13,14], [15,16,17,18,19], [20,21,22,23,24],
+      [0,5,10,15,20], [1,6,11,16,21], [2,7,12,17,22], [3,8,13,18,23], [4,9,14,19,24],
+      [0,6,12,18,24], [4,8,12,16,20]
+    ];
+    
+    for (let pattern of patterns) {
+      if (pattern.every(i => board[i].marked)) {
+        setBingoWin(true);
+        const finalScore = 150 + (25 - calledNumbers.length) * 5;
+        setScore(finalScore);
+        submitScore(finalScore);
+        return;
+      }
+    }
+  };
+
+  // Trivia Logic
+  const handleTriviaAnswer = (answerIndex) => {
+    setSelectedAnswer(answerIndex);
+    const correct = triviaQuestions[currentQuestion].correct === answerIndex;
+    
+    if (correct) {
+      setTriviaScore(triviaScore + 1);
+      setScore(score + 20);
+    }
+    
+    setTimeout(() => {
+      if (currentQuestion + 1 < triviaQuestions.length) {
+        setCurrentQuestion(currentQuestion + 1);
+        setSelectedAnswer(null);
+      } else {
+        const finalScore = (triviaScore + (correct ? 1 : 0)) * 20;
+        setScore(finalScore);
+        submitScore(finalScore);
+      }
+    }, 1500);
+  };
+
+  // Word Puzzle Logic
+  const guessLetter = () => {
+    if (!puzzleInput || wordPuzzle.guessed.includes(puzzleInput.toUpperCase())) return;
+    
+    const letter = puzzleInput.toUpperCase();
+    const newGuessed = [...wordPuzzle.guessed, letter];
+    setWordPuzzle({ ...wordPuzzle, guessed: newGuessed });
+    setPuzzleInput('');
+    
+    if (!wordPuzzle.word.includes(letter)) {
+      const newAttempts = wordPuzzle.attempts - 1;
+      setWordPuzzle({ ...wordPuzzle, guessed: newGuessed, attempts: newAttempts });
+      
+      if (newAttempts === 0) {
+        toast.error('Out of attempts!');
+        submitScore(0);
+      }
+    } else {
+      // Check if word is complete
+      const complete = wordPuzzle.word.split('').every(l => newGuessed.includes(l));
+      if (complete) {
+        const finalScore = 100 + (wordPuzzle.attempts * 10);
+        setScore(finalScore);
+        submitScore(finalScore);
+      }
+    }
   };
 
   const submitScore = async (finalScore) => {
@@ -89,7 +291,7 @@ const GamePlayPage = () => {
         score: finalScore
       });
       toast.success(`You earned ${res.data.points_awarded} loyalty points!`);
-      setPlaying(false);
+      setGameState('completed');
     } catch (error) {
       toast.error('Failed to submit score');
     }
@@ -126,14 +328,14 @@ const GamePlayPage = () => {
               {game.name}
             </h1>
             <p className="text-lg text-purple-200">{game.description}</p>
-            {score > 0 && (
+            {score > 0 && gameState === 'completed' && (
               <div className="inline-block px-6 py-3 rounded-full bg-purple-400/20">
                 <span className="text-2xl font-bold text-purple-400" data-testid="game-score">Score: {score}</span>
               </div>
             )}
           </div>
 
-          {/* Game Content */}
+          {/* Cosmic Wheel */}
           {game.slug === 'cosmic-wheel' && (
             <div className="flex flex-col items-center gap-8">
               <div className={`w-64 h-64 rounded-full bg-gradient-to-r from-purple-400 via-pink-400 to-cyan-400 flex items-center justify-center ${
@@ -147,24 +349,26 @@ const GamePlayPage = () => {
               </div>
               <Button
                 onClick={spinWheel}
-                disabled={spinning || score > 0}
+                disabled={spinning || gameState === 'completed'}
                 className="rounded-full bg-gradient-to-r from-purple-400 to-pink-400 text-black font-semibold hover:opacity-90 transition-all px-8 py-6 text-lg btn-glow"
                 data-testid="spin-btn"
               >
                 <RotateCw className={`w-5 h-5 mr-2 ${spinning ? 'animate-spin' : ''}`} />
-                {spinning ? 'Spinning...' : score > 0 ? 'Played!' : 'Spin the Wheel'}
+                {spinning ? 'Spinning...' : gameState === 'completed' ? 'Played!' : 'Spin the Wheel'}
               </Button>
             </div>
           )}
 
+          {/* Memory Match */}
           {game.slug === 'glow-match' && (
             <div className="space-y-6">
+              <div className="text-center text-purple-300">Moves: {moves} | Matched: {matched.length / 2}/8</div>
               <div className="grid grid-cols-4 gap-4" data-testid="memory-game-grid">
                 {cards.map((symbol, index) => (
                   <button
                     key={index}
                     onClick={() => handleCardClick(index)}
-                    disabled={matched.includes(index)}
+                    disabled={matched.includes(index) || gameState === 'completed'}
                     className={`aspect-square rounded-2xl text-4xl font-bold transition-all ${
                       flipped.includes(index) || matched.includes(index)
                         ? 'bg-gradient-to-r from-purple-400 to-pink-400'
@@ -177,13 +381,142 @@ const GamePlayPage = () => {
                 ))}
               </div>
               {matched.length === cards.length && (
-                <div className="text-center">
-                  <p className="text-2xl font-bold text-purple-400 mb-4" data-testid="game-complete-message">Game Complete!</p>
-                  <Button
-                    onClick={initializeMemoryGame}
-                    className="rounded-full border-2 border-purple-400/50 bg-transparent text-white hover:bg-purple-400/10"
-                    data-testid="play-again-btn"
+                <div className="text-center space-y-4">
+                  <p className="text-2xl font-bold text-purple-400" data-testid="game-complete-message">Perfect! You earned {score} points!</p>
+                  <Button onClick={initializeMemoryGame} className="rounded-full border-2 border-purple-400/50 bg-transparent text-white hover:bg-purple-400/10" data-testid="play-again-btn">
+                    Play Again
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Bingo */}
+          {game.slug === 'celestial-bingo' && (
+            <div className="space-y-6">
+              <div className="flex justify-between items-center">
+                <div className="text-xl font-semibold text-purple-300">
+                  {currentNumber && <span className="text-4xl text-pink-400">{currentNumber}</span>}
+                </div>
+                <Button onClick={callNumber} disabled={bingoWin} className="rounded-full bg-gradient-to-r from-cyan-400 to-blue-400 text-black font-semibold">
+                  Call Number
+                </Button>
+              </div>
+              <div className="grid grid-cols-5 gap-2">
+                {bingoBoard.map((cell, index) => (
+                  <button
+                    key={index}
+                    onClick={() => markCell(index)}
+                    className={`aspect-square rounded-xl text-xl font-bold transition-all ${
+                      cell.marked
+                        ? 'bg-gradient-to-r from-green-400 to-cyan-400 text-white'
+                        : 'glass-card hover:border-purple-400/50 text-purple-300'
+                    }`}
                   >
+                    {cell.number}
+                  </button>
+                ))}
+              </div>
+              <div className="text-sm text-purple-300 text-center">Called: {calledNumbers.join(', ')}</div>
+              {bingoWin && (
+                <div className="text-center space-y-4">
+                  <p className="text-3xl font-bold text-green-400">BINGO! 🎉</p>
+                  <p className="text-xl text-purple-400">You scored {score} points!</p>
+                  <Button onClick={initializeBingo} className="rounded-full border-2 border-purple-400/50 bg-transparent text-white hover:bg-purple-400/10">
+                    Play Again
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Trivia */}
+          {game.slug === 'glow-trivia' && triviaQuestions.length > 0 && (
+            <div className="space-y-6">
+              {currentQuestion < triviaQuestions.length ? (
+                <>
+                  <div className="text-center">
+                    <span className="text-sm text-purple-300">Question {currentQuestion + 1} of {triviaQuestions.length}</span>
+                    <h3 className="text-2xl font-semibold mt-4 mb-6">{triviaQuestions[currentQuestion].question}</h3>
+                  </div>
+                  <div className="space-y-3">
+                    {triviaQuestions[currentQuestion].options.map((option, index) => {
+                      const isCorrect = triviaQuestions[currentQuestion].correct === index;
+                      const isSelected = selectedAnswer === index;
+                      return (
+                        <button
+                          key={index}
+                          onClick={() => handleTriviaAnswer(index)}
+                          disabled={selectedAnswer !== null}
+                          className={`w-full p-4 rounded-xl text-left transition-all ${
+                            selectedAnswer === null
+                              ? 'glass-card hover:border-purple-400/50'
+                              : isSelected
+                              ? isCorrect
+                                ? 'bg-green-400/20 border-green-400'
+                                : 'bg-red-400/20 border-red-400'
+                              : isCorrect
+                              ? 'bg-green-400/20 border-green-400'
+                              : 'glass-card opacity-50'
+                          }`}
+                        >
+                          {option}
+                          {selectedAnswer !== null && isCorrect && <CheckCircle className="inline ml-2 w-5 h-5 text-green-400" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              ) : (
+                <div className="text-center space-y-4">
+                  <p className="text-3xl font-bold text-purple-400">Quiz Complete!</p>
+                  <p className="text-xl">You scored {triviaScore} out of {triviaQuestions.length}</p>
+                  <p className="text-lg text-purple-300">Earned {score} points!</p>
+                  <Button onClick={initializeTrivia} className="rounded-full border-2 border-purple-400/50 bg-transparent text-white hover:bg-purple-400/10">
+                    Play Again
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Word Puzzle */}
+          {game.slug === 'word-glow' && (
+            <div className="space-y-6">
+              <div className="text-center">
+                <p className="text-sm text-purple-300 mb-4">Hint: {wordPuzzle.hint}</p>
+                <p className="text-sm text-red-400 mb-4">Attempts left: {wordPuzzle.attempts}</p>
+                <div className="text-5xl font-bold tracking-widest mb-6">
+                  {wordPuzzle.word.split('').map((letter, i) => (
+                    <span key={i} className={wordPuzzle.guessed.includes(letter) ? 'text-purple-400' : 'text-gray-600'}>
+                      {wordPuzzle.guessed.includes(letter) ? letter : '_'}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              {gameState !== 'completed' && (
+                <div className="flex gap-3">
+                  <input
+                    type="text"
+                    maxLength={1}
+                    value={puzzleInput}
+                    onChange={(e) => setPuzzleInput(e.target.value.toUpperCase())}
+                    onKeyPress={(e) => e.key === 'Enter' && guessLetter()}
+                    className="flex-1 bg-white/5 border border-white/10 text-white text-center text-2xl rounded-xl p-4"
+                    placeholder="?"
+                  />
+                  <Button onClick={guessLetter} className="rounded-full bg-gradient-to-r from-purple-400 to-pink-400 text-black font-semibold px-8">
+                    Guess
+                  </Button>
+                </div>
+              )}
+              <div className="text-center text-sm text-purple-300">
+                Guessed: {wordPuzzle.guessed.join(', ')}
+              </div>
+              {gameState === 'completed' && (
+                <div className="text-center space-y-4">
+                  <p className="text-2xl font-bold text-purple-400">You earned {score} points!</p>
+                  <Button onClick={initializeWordPuzzle} className="rounded-full border-2 border-purple-400/50 bg-transparent text-white hover:bg-purple-400/10">
                     Play Again
                   </Button>
                 </div>

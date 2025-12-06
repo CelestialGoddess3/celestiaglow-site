@@ -79,8 +79,81 @@ const GamePlayPage = () => {
       initializeTrivia();
     } else if (gameData.slug === 'word-glow') {
       initializeWordPuzzle();
+    } else if (gameData.slug === 'cosmic-jump') {
+      initializeJumpGame();
     }
   };
+
+  const initializeJumpGame = () => {
+    setJumpGame({
+      playerY: 0,
+      isJumping: false,
+      obstacles: [],
+      gameSpeed: 5,
+      distance: 0,
+      isPlaying: false
+    });
+    setScore(0);
+  };
+
+  const startJumpGame = () => {
+    setJumpGame(prev => ({ ...prev, isPlaying: true, distance: 0 }));
+    setScore(0);
+  };
+
+  const handleJump = () => {
+    if (!jumpGame.isJumping && jumpGame.isPlaying) {
+      setJumpGame(prev => ({ ...prev, isJumping: true, playerY: 80 }));
+      setTimeout(() => {
+        setJumpGame(prev => ({ ...prev, isJumping: false, playerY: 0 }));
+      }, 600);
+    }
+  };
+
+  // Jump game loop
+  useEffect(() => {
+    if (game?.slug === 'cosmic-jump' && jumpGame.isPlaying) {
+      const gameLoop = setInterval(() => {
+        setJumpGame(prev => {
+          // Move obstacles
+          const newObstacles = prev.obstacles.map(obs => ({ ...obs, x: obs.x - prev.gameSpeed }))
+            .filter(obs => obs.x > -50);
+          
+          // Add new obstacle
+          if (newObstacles.length === 0 || newObstacles[newObstacles.length - 1].x < 600) {
+            if (Math.random() < 0.02) {
+              newObstacles.push({ x: 800, height: 40 + Math.random() * 20 });
+            }
+          }
+          
+          // Check collision
+          const playerBox = { x: 100, y: prev.playerY, width: 40, height: 50 };
+          for (let obs of newObstacles) {
+            if (obs.x < 140 && obs.x > 60 && prev.playerY < obs.height) {
+              // Collision! Game over
+              const finalScore = Math.floor(prev.distance / 10);
+              setScore(finalScore);
+              submitScore(finalScore);
+              return { ...prev, isPlaying: false };
+            }
+          }
+          
+          // Increase distance and speed
+          const newDistance = prev.distance + prev.gameSpeed;
+          const newSpeed = Math.min(12, 5 + Math.floor(newDistance / 1000));
+          
+          return {
+            ...prev,
+            obstacles: newObstacles,
+            distance: newDistance,
+            gameSpeed: newSpeed
+          };
+        });
+      }, 50);
+      
+      return () => clearInterval(gameLoop);
+    }
+  }, [jumpGame.isPlaying, game]);
 
   const initializeMemoryGame = () => {
     const symbols = ['✨', '🌙', '⭐', '💜', '🌸', '🧘', '🕯️', '🦋', '✨', '🌙', '⭐', '💜', '🌸', '🧘', '🕯️', '🦋'];

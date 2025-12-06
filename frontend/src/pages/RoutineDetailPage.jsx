@@ -1,0 +1,107 @@
+import React, { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import axios from 'axios';
+import { Button } from '@/components/ui/button';
+import { ArrowLeft, Sunrise, Moon, Calendar } from 'lucide-react';
+import { toast } from 'sonner';
+
+const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+
+const RoutineDetailPage = () => {
+  const { slug } = useParams();
+  const navigate = useNavigate();
+  const [routine, setRoutine] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    loadRoutine();
+  }, [slug]);
+
+  const loadRoutine = async () => {
+    try {
+      const res = await axios.get(`${API}/routines/${slug}`);
+      setRoutine(res.data);
+    } catch (error) {
+      console.error('Error loading routine:', error);
+      toast.error('Routine not found');
+      navigate('/routines');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const getIcon = (type) => {
+    switch (type) {
+      case 'morning': return <Sunrise className="w-12 h-12" />;
+      case 'night': return <Moon className="w-12 h-12" />;
+      case 'weekly': return <Calendar className="w-12 h-12" />;
+      default: return <Sunrise className="w-12 h-12" />;
+    }
+  };
+
+  const getGradient = (type) => {
+    switch (type) {
+      case 'morning': return 'from-yellow-400 to-orange-400';
+      case 'night': return 'from-purple-400 to-indigo-600';
+      case 'weekly': return 'from-pink-400 to-purple-400';
+      default: return 'from-purple-400 to-pink-400';
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen cosmic-gradient flex items-center justify-center bottom-nav-spacing">
+        <div className="w-16 h-16 border-4 border-purple-400 border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    );
+  }
+
+  if (!routine) return null;
+
+  return (
+    <div className="min-h-screen cosmic-gradient bottom-nav-spacing">
+      <div className="max-w-4xl mx-auto px-6 py-12">
+        <button
+          onClick={() => navigate('/routines')}
+          className="flex items-center gap-2 text-purple-300 hover:text-purple-200 mb-8 transition-colors"
+          data-testid="back-to-routines-btn"
+        >
+          <ArrowLeft className="w-5 h-5" />
+          Back to Routines
+        </button>
+
+        <div className="glass-card rounded-3xl p-8 md:p-12 space-y-8">
+          <div className="text-center space-y-6">
+            <div className={`inline-flex items-center justify-center w-24 h-24 rounded-full bg-gradient-to-r ${getGradient(routine.type)}`}>
+              {getIcon(routine.type)}
+            </div>
+            <h1 className="text-4xl md:text-6xl font-bold" style={{ fontFamily: 'Playfair Display, serif' }} data-testid="routine-title">
+              {routine.title}
+            </h1>
+            <span className="inline-block px-4 py-2 rounded-full bg-purple-400/20 text-purple-300 capitalize">
+              {routine.type} Routine
+            </span>
+          </div>
+
+          <div className="prose prose-invert max-w-none">
+            <p className="text-xl text-purple-100 leading-relaxed" data-testid="routine-body">
+              {routine.body}
+            </p>
+          </div>
+
+          <div className="pt-8 text-center">
+            <Button
+              onClick={() => navigate('/shop')}
+              className="rounded-full bg-gradient-to-r from-purple-400 to-pink-400 text-black font-semibold hover:opacity-90 transition-all px-8 py-6 btn-glow"
+              data-testid="shop-products-btn"
+            >
+              Shop Products for This Routine
+            </Button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default RoutineDetailPage;

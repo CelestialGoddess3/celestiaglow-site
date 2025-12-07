@@ -256,6 +256,7 @@ const GamePlayPage = () => {
     setWordPuzzle({ ...selected, guessed: [], attempts: 6 });
     setPuzzleInput('');
     setScore(0);
+    setGameState('ready');
   };
 
   // Memory Game Logic

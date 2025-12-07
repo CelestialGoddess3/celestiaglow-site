@@ -4,9 +4,17 @@ from motor.motor_asyncio import AsyncIOMotorClient
 import asyncio
 from datetime import datetime, timezone
 import uuid
+import re
 
 # Add parent directory to path
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+def create_slug(title):
+    """Create a URL-friendly slug from title"""
+    slug = title.lower()
+    slug = re.sub(r'[^\w\s-]', '', slug)
+    slug = re.sub(r'[-\s]+', '-', slug)
+    return slug.strip('-')
 
 async def populate_routines():
     """Populate the database with comprehensive beauty and spiritual wellness routines"""

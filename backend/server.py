@@ -820,6 +820,145 @@ async def admin_delete_game(game_id: str, user: dict = Depends(get_current_admin
     await db.games.delete_one({"id": game_id})
     return {"message": "Game deleted"}
 
+# ============ ANALYTICS ROUTES ============
+
+@api_router.post("/analytics/track")
+async def track_activity(activity_data: UserActivityCreate, user: dict = Depends(get_current_user)):
+    """Track user activity for analytics"""
+    activity = UserActivity(
+        user_id=user["id"],
+        activity_type=activity_data.activity_type,
+        activity_data=activity_data.activity_data,
+        session_duration=activity_data.session_duration
+    )
+    doc = activity.model_dump()
+    doc['timestamp'] = doc['timestamp'].isoformat()
+    await db.user_activities.insert_one(doc)
+    return {"message": "Activity tracked"}
+
+@api_router.get("/admin/analytics/overview")
+async def get_analytics_overview(user: dict = Depends(get_current_admin)):
+    """Get high-level analytics overview"""
+    # Total users
+    total_users = await db.users.count_documents({})
+    
+    # Total games played (last 30 days)
+    thirty_days_ago = datetime.now(timezone.utc) - timedelta(days=30)
+    games_played = await db.game_sessions.count_documents({
+        "created_at": {"$gte": thirty_days_ago.isoformat()}
+    })
+    
+    # Total products sold
+    orders = await db.orders.find({}, {"_id": 0}).to_list(10000)
+    total_revenue = sum(order.get("total_cents", 0) for order in orders) / 100
+    
+    # Most played games
+    game_sessions = await db.game_sessions.find({}, {"_id": 0}).to_list(10000)
+    game_counts = {}
+    for session in game_sessions:
+        game_id = session.get("game_id")
+        game_counts[game_id] = game_counts.get(game_id, 0) + 1
+    
+    # Get game names
+    games = await db.games.find({}, {"_id": 0}).to_list(100)
+    game_map = {g["id"]: g["name"] for g in games}
+    most_played = [
+        {"game_name": game_map.get(gid, "Unknown"), "play_count": count}
+        for gid, count in sorted(game_counts.items(), key=lambda x: x[1], reverse=True)[:5]
+    ]
+    
+    # Active subscribers
+    active_subscriptions = await db.subscriptions.count_documents({"status": "active"})
+    
+    return {
+        "total_users": total_users,
+        "games_played_30d": games_played,
+        "total_revenue": total_revenue,
+        "most_played_games": most_played,
+        "active_subscriptions": active_subscriptions
+    }
+
+@api_router.get("/admin/analytics/user-activity")
+async def get_user_activity(
+    activity_type: Optional[str] = None,
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+    user: dict = Depends(get_current_admin)
+):
+    """Get detailed user activity logs"""
+    query = {}
+    if activity_type:
+        query["activity_type"] = activity_type
+    if start_date:
+        query.setdefault("timestamp", {})["$gte"] = start_date
+    if end_date:
+        query.setdefault("timestamp", {})["$lte"] = end_date
+    
+    activities = await db.user_activities.find(query, {"_id": 0}).sort("timestamp", -1).limit(1000).to_list(1000)
+    return activities
+
+@api_router.get("/admin/analytics/games")
+async def get_game_analytics(user: dict = Depends(get_current_admin)):
+    """Get detailed game analytics"""
+    # Get all game sessions
+    sessions = await db.game_sessions.find({}, {"_id": 0}).to_list(10000)
+    
+    # Get all games
+    games = await db.games.find({}, {"_id": 0}).to_list(100)
+    game_map = {g["id"]: g for g in games}
+    
+    # Calculate stats per game
+    game_stats = {}
+    for session in sessions:
+        game_id = session.get("game_id")
+        if game_id not in game_stats:
+            game_stats[game_id] = {
+                "game_name": game_map.get(game_id, {}).get("name", "Unknown"),
+                "total_plays": 0,
+                "total_points_awarded": 0,
+                "avg_score": 0,
+                "scores": []
+            }
+        game_stats[game_id]["total_plays"] += 1
+        game_stats[game_id]["total_points_awarded"] += session.get("points_awarded", 0)
+        game_stats[game_id]["scores"].append(session.get("score", 0))
+    
+    # Calculate averages
+    for game_id, stats in game_stats.items():
+        if stats["scores"]:
+            stats["avg_score"] = sum(stats["scores"]) / len(stats["scores"])
+        del stats["scores"]  # Remove raw scores from response
+    
+    return list(game_stats.values())
+
+@api_router.get("/admin/analytics/users/{user_id}")
+async def get_user_analytics(user_id: str, admin: dict = Depends(get_current_admin)):
+    """Get detailed analytics for a specific user"""
+    # User info
+    user = await db.users.find_one({"id": user_id}, {"_id": 0, "password_hash": 0})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    # Game activity
+    game_sessions = await db.game_sessions.find({"user_id": user_id}, {"_id": 0}).to_list(1000)
+    
+    # Loyalty info
+    loyalty = await db.loyalty_accounts.find_one({"user_id": user_id}, {"_id": 0})
+    
+    # Orders
+    orders = await db.orders.find({"user_id": user_id}, {"_id": 0}).to_list(100)
+    
+    # Activities
+    activities = await db.user_activities.find({"user_id": user_id}, {"_id": 0}).sort("timestamp", -1).limit(100).to_list(100)
+    
+    return {
+        "user": user,
+        "game_sessions": game_sessions,
+        "loyalty": loyalty,
+        "orders": orders,
+        "recent_activities": activities
+    }
+
 # ============ LOYALTY ROUTES ============
 
 async def award_loyalty_points(user_id: str, points: int, reason: str):

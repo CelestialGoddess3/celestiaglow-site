@@ -38,6 +38,7 @@ import AdminRoutinesPage from './pages/admin/AdminRoutinesPage';
 import AdminEventsPage from './pages/admin/AdminEventsPage';
 import AdminGamesPage from './pages/admin/AdminGamesPage';
 import AdminRewardsPage from './pages/admin/AdminRewardsPage';
+import AnalyticsPage from './pages/admin/AnalyticsPage';
 
 // Components
 import BottomNav from './components/BottomNav';

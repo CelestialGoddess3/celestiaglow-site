@@ -5,6 +5,7 @@ import { AuthContext } from '../App';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { ShoppingCart, ArrowLeft, Sparkles } from 'lucide-react';
+import { trackProductView } from '../utils/analytics';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -25,6 +26,10 @@ const ProductDetailPage = () => {
     try {
       const res = await axios.get(`${API}/products/${slug}`);
       setProduct(res.data);
+      // Track product view
+      if (user) {
+        trackProductView(res.data);
+      }
     } catch (error) {
       console.error('Error loading product:', error);
       toast.error('Product not found');

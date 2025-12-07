@@ -131,17 +131,29 @@ class Order(BaseModel):
 class Routine(BaseModel):
     model_config = ConfigDict(extra="ignore")
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    slug: str
+    slug: Optional[str] = None
     title: str
-    type: str  # morning, night, weekly
-    body: str
+    time_of_day: str  # Morning, Evening, Weekly, Monthly, As Needed
+    category: str  # Daily, Weekly, Monthly, Energy, Self-Love, etc.
+    description: str
+    steps: List[str] = []
+    products: List[str] = []
+    duration: Optional[str] = None
+    type: Optional[str] = None  # For backward compatibility
+    body: Optional[str] = None  # For backward compatibility
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class RoutineCreate(BaseModel):
-    slug: str
+    slug: Optional[str] = None
     title: str
-    type: str
-    body: str
+    time_of_day: Optional[str] = None
+    category: Optional[str] = None
+    description: Optional[str] = None
+    steps: List[str] = []
+    products: List[str] = []
+    duration: Optional[str] = None
+    type: Optional[str] = None  # For backward compatibility
+    body: Optional[str] = None  # For backward compatibility
 
 class LiveEvent(BaseModel):
     model_config = ConfigDict(extra="ignore")

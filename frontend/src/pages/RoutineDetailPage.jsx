@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Sunrise, Moon, Calendar } from 'lucide-react';
+import { ArrowLeft, Sunrise, Moon, Calendar, Clock, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;

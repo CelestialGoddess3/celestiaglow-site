@@ -354,6 +354,11 @@ async def populate_routines():
         }
     ]
     
+    # Add slugs to all routines that don't have them
+    for routine in routines:
+        if 'slug' not in routine or not routine['slug']:
+            routine['slug'] = create_slug(routine['title'])
+    
     # Insert all routines
     result = await db.routines.insert_many(routines)
     print(f"✓ Successfully inserted {len(result.inserted_ids)} routines")

@@ -216,6 +216,20 @@ class GameSessionCreate(BaseModel):
     game_id: str
     score: int
 
+class UserActivity(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    activity_type: str  # game_play, product_view, product_purchase, routine_view, page_view, etc.
+    activity_data: Dict[str, Any] = {}  # Flexible field for additional data
+    session_duration: Optional[int] = None  # Duration in seconds
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class UserActivityCreate(BaseModel):
+    activity_type: str
+    activity_data: Dict[str, Any] = {}
+    session_duration: Optional[int] = None
+
 class LoyaltyAccount(BaseModel):
     model_config = ConfigDict(extra="ignore")
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))

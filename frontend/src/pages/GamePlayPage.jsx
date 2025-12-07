@@ -94,6 +94,7 @@ const GamePlayPage = () => {
       isPlaying: false
     });
     setScore(0);
+    setGameState('ready');
   };
 
   const startJumpGame = () => {

@@ -465,15 +465,28 @@ const GamePlayPage = () => {
                   </span>
                 </div>
               </div>
-              <Button
-                onClick={spinWheel}
-                disabled={spinning || gameState === 'completed'}
-                className="rounded-full bg-gradient-to-r from-purple-400 to-pink-400 text-black font-semibold hover:opacity-90 transition-all px-8 py-6 text-lg btn-glow"
-                data-testid="spin-btn"
-              >
-                <RotateCw className={`w-5 h-5 mr-2 ${spinning ? 'animate-spin' : ''}`} />
-                {spinning ? 'Spinning...' : gameState === 'completed' ? 'Played!' : 'Spin the Wheel'}
-              </Button>
+              {gameState === 'completed' ? (
+                <div className="text-center space-y-4">
+                  <p className="text-xl text-purple-400">You earned {score} points!</p>
+                  <Button
+                    onClick={resetSpinWheel}
+                    className="rounded-full border-2 border-purple-400/50 bg-transparent text-white hover:bg-purple-400/10"
+                    data-testid="play-again-btn"
+                  >
+                    Play Again
+                  </Button>
+                </div>
+              ) : (
+                <Button
+                  onClick={spinWheel}
+                  disabled={spinning}
+                  className="rounded-full bg-gradient-to-r from-purple-400 to-pink-400 text-black font-semibold hover:opacity-90 transition-all px-8 py-6 text-lg btn-glow"
+                  data-testid="spin-btn"
+                >
+                  <RotateCw className={`w-5 h-5 mr-2 ${spinning ? 'animate-spin' : ''}`} />
+                  {spinning ? 'Spinning...' : 'Spin the Wheel'}
+                </Button>
+              )}
             </div>
           )}
 

@@ -296,6 +296,12 @@ const GamePlayPage = () => {
     }, 2000);
   };
 
+  const resetSpinWheel = () => {
+    setScore(0);
+    setGameState('ready');
+    setSpinning(false);
+  };
+
   // Bingo Logic
   const callNumber = () => {
     // Start timer on first call

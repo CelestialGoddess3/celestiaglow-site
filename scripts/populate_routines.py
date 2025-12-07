@@ -32,6 +32,7 @@ async def populate_routines():
     routines = [
         {
             "id": str(uuid.uuid4()),
+            "slug": "morning-glow-activation",
             "title": "Morning Glow Activation",
             "time_of_day": "Morning",
             "category": "Daily",

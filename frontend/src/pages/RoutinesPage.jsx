@@ -67,18 +67,25 @@ const RoutinesPage = () => {
           {routines.map(routine => (
             <Link key={routine.id} to={`/routine/${routine.slug}`}>
               <div className="group glass-card rounded-2xl p-8 hover:border-purple-400/50 transition-all duration-500" data-testid={`routine-card-${routine.slug}`}>
-                <div className={`inline-flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-r ${getGradient(routine.type)} mb-6 group-hover:scale-110 transition-transform`}>
-                  {getIcon(routine.type)}
+                <div className={`inline-flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-r ${getGradient(routine.time_of_day)} mb-6 group-hover:scale-110 transition-transform`}>
+                  {getIcon(routine.time_of_day)}
                 </div>
                 <h3 className="text-2xl font-semibold mb-3" style={{ fontFamily: 'Playfair Display, serif' }}>
                   {routine.title}
                 </h3>
                 <p className="text-purple-200 mb-4 line-clamp-3">
-                  {routine.body}
+                  {routine.description || routine.body || ''}
                 </p>
-                <span className="text-purple-400 capitalize text-sm font-medium">
-                  {routine.type} Routine
-                </span>
+                <div className="flex items-center justify-between">
+                  <span className="text-purple-400 capitalize text-sm font-medium">
+                    {routine.category || routine.type || 'Routine'}
+                  </span>
+                  {routine.duration && (
+                    <span className="text-purple-300 text-xs">
+                      {routine.duration}
+                    </span>
+                  )}
+                </div>
               </div>
             </Link>
           ))}

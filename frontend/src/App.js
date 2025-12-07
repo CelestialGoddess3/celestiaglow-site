@@ -132,6 +132,7 @@ function App() {
             <Route path="/admin/events" element={user?.role === 'admin' ? <AdminEventsPage /> : <Navigate to="/" />} />
             <Route path="/admin/games" element={user?.role === 'admin' ? <AdminGamesPage /> : <Navigate to="/" />} />
             <Route path="/admin/rewards" element={user?.role === 'admin' ? <AdminRewardsPage /> : <Navigate to="/" />} />
+            <Route path="/admin/analytics" element={user?.role === 'admin' ? <AnalyticsPage /> : <Navigate to="/" />} />
           </Routes>
           <BottomNav />
         </BrowserRouter>

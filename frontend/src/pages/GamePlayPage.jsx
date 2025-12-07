@@ -190,6 +190,7 @@ const GamePlayPage = () => {
     setScore(0);
     setBingoTimeLeft(150);
     setBingoTimerActive(false);
+    setGameState('ready');
   };
 
   // Bingo timer effect

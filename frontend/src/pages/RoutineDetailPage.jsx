@@ -30,22 +30,21 @@ const RoutineDetailPage = () => {
     }
   };
 
-  const getIcon = (type) => {
-    switch (type) {
-      case 'morning': return <Sunrise className="w-12 h-12" />;
-      case 'night': return <Moon className="w-12 h-12" />;
-      case 'weekly': return <Calendar className="w-12 h-12" />;
-      default: return <Sunrise className="w-12 h-12" />;
-    }
+  const getIcon = (time_of_day) => {
+    const timeStr = time_of_day ? time_of_day.toLowerCase() : '';
+    if (timeStr.includes('morning')) return <Sunrise className="w-12 h-12" />;
+    if (timeStr.includes('night') || timeStr.includes('evening')) return <Moon className="w-12 h-12" />;
+    if (timeStr.includes('weekly') || timeStr.includes('monthly')) return <Calendar className="w-12 h-12" />;
+    return <Sunrise className="w-12 h-12" />;
   };
 
-  const getGradient = (type) => {
-    switch (type) {
-      case 'morning': return 'from-yellow-400 to-orange-400';
-      case 'night': return 'from-purple-400 to-indigo-600';
-      case 'weekly': return 'from-pink-400 to-purple-400';
-      default: return 'from-purple-400 to-pink-400';
-    }
+  const getGradient = (time_of_day) => {
+    const timeStr = time_of_day ? time_of_day.toLowerCase() : '';
+    if (timeStr.includes('morning')) return 'from-yellow-400 to-orange-400';
+    if (timeStr.includes('night') || timeStr.includes('evening')) return 'from-purple-400 to-indigo-600';
+    if (timeStr.includes('weekly')) return 'from-pink-400 to-purple-400';
+    if (timeStr.includes('monthly')) return 'from-indigo-400 to-purple-500';
+    return 'from-purple-400 to-pink-400';
   };
 
   if (loading) {

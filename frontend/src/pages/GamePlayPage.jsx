@@ -241,6 +241,7 @@ const GamePlayPage = () => {
     setTriviaScore(0);
     setSelectedAnswer(null);
     setScore(0);
+    setGameState('ready');
   };
 
   const initializeWordPuzzle = () => {

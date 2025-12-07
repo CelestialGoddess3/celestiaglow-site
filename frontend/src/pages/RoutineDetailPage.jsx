@@ -71,21 +71,61 @@ const RoutineDetailPage = () => {
 
         <div className="glass-card rounded-3xl p-8 md:p-12 space-y-8">
           <div className="text-center space-y-6">
-            <div className={`inline-flex items-center justify-center w-24 h-24 rounded-full bg-gradient-to-r ${getGradient(routine.type)}`}>
-              {getIcon(routine.type)}
+            <div className={`inline-flex items-center justify-center w-24 h-24 rounded-full bg-gradient-to-r ${getGradient(routine.time_of_day)}`}>
+              {getIcon(routine.time_of_day)}
             </div>
             <h1 className="text-4xl md:text-6xl font-bold" style={{ fontFamily: 'Playfair Display, serif' }} data-testid="routine-title">
               {routine.title}
             </h1>
-            <span className="inline-block px-4 py-2 rounded-full bg-purple-400/20 text-purple-300 capitalize">
-              {routine.type} Routine
-            </span>
+            <div className="flex items-center justify-center gap-4 flex-wrap">
+              <span className="inline-block px-4 py-2 rounded-full bg-purple-400/20 text-purple-300 capitalize">
+                {routine.category || routine.type || 'Routine'}
+              </span>
+              {routine.duration && (
+                <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-pink-400/20 text-pink-300">
+                  <Clock className="w-4 h-4" />
+                  {routine.duration}
+                </span>
+              )}
+            </div>
           </div>
 
-          <div className="prose prose-invert max-w-none">
-            <p className="text-xl text-purple-100 leading-relaxed" data-testid="routine-body">
-              {routine.body}
+          <div className="space-y-6">
+            <p className="text-xl text-purple-100 leading-relaxed text-center" data-testid="routine-description">
+              {routine.description || routine.body}
             </p>
+
+            {routine.steps && routine.steps.length > 0 && (
+              <div className="space-y-4">
+                <h2 className="text-2xl font-bold text-purple-200 flex items-center gap-2">
+                  <Sparkles className="w-6 h-6" />
+                  Steps
+                </h2>
+                <ol className="space-y-3 list-none">
+                  {routine.steps.map((step, index) => (
+                    <li key={index} className="flex gap-4 items-start">
+                      <span className="flex-shrink-0 w-8 h-8 rounded-full bg-gradient-to-r from-purple-400 to-pink-400 flex items-center justify-center text-black font-semibold text-sm">
+                        {index + 1}
+                      </span>
+                      <p className="text-purple-100 leading-relaxed pt-1">{step}</p>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            )}
+
+            {routine.products && routine.products.length > 0 && (
+              <div className="space-y-4 pt-6">
+                <h3 className="text-xl font-semibold text-purple-200">Recommended Products</h3>
+                <div className="flex flex-wrap gap-2">
+                  {routine.products.map((product, index) => (
+                    <span key={index} className="px-4 py-2 rounded-full bg-purple-400/10 border border-purple-400/30 text-purple-200 text-sm">
+                      {product}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="pt-8 text-center">

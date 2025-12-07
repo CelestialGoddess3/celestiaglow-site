@@ -1,15 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useContext } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { AuthContext } from '../App';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Sunrise, Moon, Calendar, Clock, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
+import { trackRoutineView } from '../utils/analytics';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
 const RoutineDetailPage = () => {
   const { slug } = useParams();
   const navigate = useNavigate();
+  const { user } = useContext(AuthContext);
   const [routine, setRoutine] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -21,6 +24,10 @@ const RoutineDetailPage = () => {
     try {
       const res = await axios.get(`${API}/routines/${slug}`);
       setRoutine(res.data);
+      // Track routine view
+      if (user) {
+        trackRoutineView(res.data);
+      }
     } catch (error) {
       console.error('Error loading routine:', error);
       toast.error('Routine not found');

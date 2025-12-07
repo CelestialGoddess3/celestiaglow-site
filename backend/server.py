@@ -780,6 +780,22 @@ async def play_game(session_data: GameSessionCreate, user: dict = Depends(get_cu
     doc['created_at'] = doc['created_at'].isoformat()
     await db.game_sessions.insert_one(doc)
     
+    # Track game play activity
+    game = await db.games.find_one({"id": session_data.game_id}, {"_id": 0})
+    activity = UserActivity(
+        user_id=user["id"],
+        activity_type="game_play",
+        activity_data={
+            "game_id": session_data.game_id,
+            "game_name": game.get("name") if game else "Unknown",
+            "score": session_data.score,
+            "points_earned": points_awarded
+        }
+    )
+    activity_doc = activity.model_dump()
+    activity_doc['timestamp'] = activity_doc['timestamp'].isoformat()
+    await db.user_activities.insert_one(activity_doc)
+    
     # Award loyalty points
     await award_loyalty_points(user["id"], points_awarded, f"Game: {session_data.game_id}")
     

@@ -164,6 +164,7 @@ const GamePlayPage = () => {
     setMatched([]);
     setMoves(0);
     setScore(0);
+    setGameState('ready');
   };
 
   const initializeBingo = () => {

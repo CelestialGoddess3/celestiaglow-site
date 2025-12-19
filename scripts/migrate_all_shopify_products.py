@@ -501,18 +501,18 @@ async def migrate_all_products():
             "id": str(uuid4()),
             "name": shopify_product.get('Title', 'Untitled Product'),
             "slug": shopify_product.get('Handle') or slugify(shopify_product.get('Title', 'product')),
-            "priceCents": price_cents,
-            "compareAtCents": compare_at_cents if compare_at_cents > 0 else None,
-            "inventoryCount": inventory,
-            "imageUrl": get_image_url(shopify_product),
-            "shortDescription": clean_html(shopify_product.get('Body (HTML)', ''))[:200],
-            "detailedDescription": clean_html(shopify_product.get('Body (HTML)', '')),
+            "price_cents": price_cents,
+            "compare_at_cents": compare_at_cents if compare_at_cents > 0 else None,
+            "inventory_count": inventory,
+            "image_url": get_image_url(shopify_product),
+            "short_description": clean_html(shopify_product.get('Body (HTML)', ''))[:200],
+            "detailed_description": clean_html(shopify_product.get('Body (HTML)', '')),
             "vendor": shopify_product.get('Vendor', 'CelestiaGlow'),
-            "productType": shopify_product.get('Product type', 'Beauty Product'),
+            "product_type": shopify_product.get('Product type', 'Beauty Product'),
             "tags": parse_tags(shopify_product.get('Tags', '')),
             "active": is_active,
-            "createdAt": datetime.utcnow(),
-            "updatedAt": datetime.utcnow()
+            "created_at": datetime.utcnow(),
+            "updated_at": datetime.utcnow()
         }
         
         products_to_insert.append(product)

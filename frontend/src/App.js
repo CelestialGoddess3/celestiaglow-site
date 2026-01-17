@@ -895,12 +895,19 @@ const EpisodeDetailPage = () => {
   const [loading, setLoading] = useState(true);
   const [showPlayer, setShowPlayer] = useState(false);
   const [showExport, setShowExport] = useState(false);
+  const [episodeImages, setEpisodeImages] = useState([]);
+  const [generatingImages, setGeneratingImages] = useState(false);
+  const [generatingScene, setGeneratingScene] = useState(null);
+  const [lightboxImage, setLightboxImage] = useState(null);
 
   useEffect(() => {
     const fetchEpisode = async () => {
       try {
         const res = await axios.get(`${API}/episodes/${id}`);
         setEpisode(res.data);
+        // Also fetch images
+        const imagesRes = await axios.get(`${API}/episodes/${id}/images`);
+        setEpisodeImages(imagesRes.data);
       } catch (e) {
         console.error("Error fetching episode:", e);
       } finally {
@@ -919,6 +926,46 @@ const EpisodeDetailPage = () => {
         console.error("Error deleting episode:", e);
       }
     }
+  };
+
+  const generateSceneImages = async (sceneId, sceneNumber) => {
+    setGeneratingImages(true);
+    setGeneratingScene(sceneNumber);
+    try {
+      await axios.post(`${API}/episodes/${id}/scenes/${sceneId}/generate-images`);
+      // Refresh images
+      const imagesRes = await axios.get(`${API}/episodes/${id}/images`);
+      setEpisodeImages(imagesRes.data);
+    } catch (e) {
+      console.error("Error generating images:", e);
+      alert("Error generating images. Please try again.");
+    }
+    setGeneratingImages(false);
+    setGeneratingScene(null);
+  };
+
+  const generateAllImages = async () => {
+    if (!episode?.scenes) return;
+    setGeneratingImages(true);
+    
+    for (const scene of episode.scenes) {
+      setGeneratingScene(scene.scene_number);
+      try {
+        await axios.post(`${API}/episodes/${id}/scenes/${scene.id}/generate-images`);
+      } catch (e) {
+        console.error(`Error generating images for scene ${scene.scene_number}:`, e);
+      }
+    }
+    
+    // Refresh all images
+    const imagesRes = await axios.get(`${API}/episodes/${id}/images`);
+    setEpisodeImages(imagesRes.data);
+    setGeneratingImages(false);
+    setGeneratingScene(null);
+  };
+
+  const getSceneImages = (sceneId) => {
+    return episodeImages.filter(img => img.scene_id === sceneId);
   };
 
   if (loading) {

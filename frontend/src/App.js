@@ -1,8 +1,8 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useRef } from "react";
 import "@/App.css";
 import { BrowserRouter, Routes, Route, Link, useParams, useNavigate } from "react-router-dom";
 import axios from "axios";
-import { Play, Pause, Star, Users, Film, Home, Menu, X, ChevronRight, Sparkles, Mic2, Camera, Eye, Plus, Edit, Trash2, Save } from "lucide-react";
+import { Play, Pause, Star, Users, Film, Home, Menu, X, ChevronRight, Sparkles, Mic2, Camera, Eye, Plus, Edit, Trash2, Save, Square, SkipBack, SkipForward, Volume2, VolumeX, Download, Share2, Youtube, Twitter, Instagram, FileText, FileJson, Maximize, Minimize } from "lucide-react";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
@@ -12,11 +12,19 @@ const COSMIC_IMAGES = {
   hero: "https://images.unsplash.com/photo-1528722828814-77b9b83aafb2",
   nebula: "https://images.unsplash.com/photo-1530253051357-e0b79ee40459",
   stars: "https://images.unsplash.com/photo-1709403909532-4b3d9c55c90c",
-  energy: "https://images.unsplash.com/photo-1610209455607-89e8b3e0e393"
+  energy: "https://images.unsplash.com/photo-1610209455607-89e8b3e0e393",
+  home: "https://images.unsplash.com/photo-1462331940025-496dfbfc7564",
+  galaxy: "https://images.unsplash.com/photo-1684151952112-53d0917c685b"
 };
 
 // Character artwork reference
 const CHARACTER_ART = "https://customer-assets.emergentagent.com/job_cartoon-central-1/artifacts/ygrvy43a_BBED309A-C721-4DFF-ABC9-94FE697B078B.png";
+
+// Lo-fi music tracks (royalty-free placeholder URLs - in production would use actual tracks)
+const LOFI_TRACKS = [
+  "https://assets.mixkit.co/music/preview/mixkit-hip-hop-02-738.mp3",
+  "https://assets.mixkit.co/music/preview/mixkit-sleepy-cat-135.mp3"
+];
 
 // ==================== COMPONENTS ====================
 
@@ -79,22 +87,377 @@ const Navigation = () => {
   );
 };
 
+// ==================== EPISODE PLAYER COMPONENT ====================
+
+const EpisodePlayer = ({ episode, onClose }) => {
+  const [currentSceneIndex, setCurrentSceneIndex] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [showDialogue, setShowDialogue] = useState(true);
+  const [dialogueIndex, setDialogueIndex] = useState(0);
+  const audioRef = useRef(null);
+  const playerRef = useRef(null);
+  const intervalRef = useRef(null);
+
+  const currentScene = episode?.scenes?.[currentSceneIndex];
+  const totalScenes = episode?.scenes?.length || 0;
+  const progress = totalScenes > 0 ? ((currentSceneIndex + 1) / totalScenes) * 100 : 0;
+
+  useEffect(() => {
+    // Auto-advance scenes when playing
+    if (isPlaying && currentScene) {
+      const dialogueCount = currentScene.dialogue?.length || 1;
+      const sceneTime = dialogueCount * 4000; // 4 seconds per dialogue line
+
+      intervalRef.current = setTimeout(() => {
+        if (dialogueIndex < (currentScene.dialogue?.length || 1) - 1) {
+          setDialogueIndex(d => d + 1);
+        } else if (currentSceneIndex < totalScenes - 1) {
+          setCurrentSceneIndex(i => i + 1);
+          setDialogueIndex(0);
+        } else {
+          setIsPlaying(false);
+        }
+      }, 4000);
+    }
+
+    return () => clearTimeout(intervalRef.current);
+  }, [isPlaying, currentSceneIndex, dialogueIndex, currentScene, totalScenes]);
+
+  useEffect(() => {
+    // Play/pause audio with player
+    if (audioRef.current) {
+      if (isPlaying) {
+        audioRef.current.play().catch(() => {});
+      } else {
+        audioRef.current.pause();
+      }
+    }
+  }, [isPlaying]);
+
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.muted = isMuted;
+    }
+  }, [isMuted]);
+
+  const handlePlay = () => setIsPlaying(true);
+  const handlePause = () => setIsPlaying(false);
+  const handleStop = () => {
+    setIsPlaying(false);
+    setCurrentSceneIndex(0);
+    setDialogueIndex(0);
+  };
+
+  const handlePrevScene = () => {
+    if (currentSceneIndex > 0) {
+      setCurrentSceneIndex(i => i - 1);
+      setDialogueIndex(0);
+    }
+  };
+
+  const handleNextScene = () => {
+    if (currentSceneIndex < totalScenes - 1) {
+      setCurrentSceneIndex(i => i + 1);
+      setDialogueIndex(0);
+    }
+  };
+
+  const toggleFullscreen = () => {
+    if (!isFullscreen) {
+      playerRef.current?.requestFullscreen?.();
+    } else {
+      document.exitFullscreen?.();
+    }
+    setIsFullscreen(!isFullscreen);
+  };
+
+  const getCharacterColor = (char) => {
+    if (char?.includes('CELESTIALG')) return '#D4A574';
+    if (char?.includes('LIL PANTS')) return '#A67B5B';
+    if (char?.includes('LITTLE STAR')) return '#FFD700';
+    if (char?.includes('ELDER') || char?.includes('ANCESTRAL')) return '#C0C0C0';
+    if (char?.includes('DJ NEBULA')) return '#8B5CF6';
+    if (char?.includes('BOTH') || char?.includes('ALL')) return 'linear-gradient(90deg, #D4A574, #A67B5B)';
+    return '#9CA3AF';
+  };
+
+  if (!episode) return null;
+
+  return (
+    <div className="episode-player-overlay">
+      <div ref={playerRef} className={`episode-player ${isFullscreen ? 'fullscreen' : ''}`}>
+        {/* Header */}
+        <div className="player-header">
+          <div>
+            <span className="text-gold text-sm">S{episode.season} E{episode.episode_number}</span>
+            <h2 className="text-xl font-bold text-white">{episode.title}</h2>
+          </div>
+          <button onClick={onClose} className="player-close-btn" data-testid="player-close">
+            <X className="w-6 h-6" />
+          </button>
+        </div>
+
+        {/* Visual Display */}
+        <div className="player-visual" style={{ backgroundImage: `url(${COSMIC_IMAGES[Object.keys(COSMIC_IMAGES)[currentSceneIndex % 6]]})` }}>
+          <div className="player-visual-overlay">
+            <div className="scene-info">
+              <span className="scene-badge">Scene {currentScene?.scene_number}</span>
+              <h3 className="scene-title">{currentScene?.title}</h3>
+            </div>
+            
+            <div className="visual-description">
+              <Eye className="w-4 h-4" />
+              <p>{currentScene?.visual}</p>
+            </div>
+
+            <div className="camera-direction">
+              <Camera className="w-4 h-4" />
+              <p>{currentScene?.camera}</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Dialogue Display */}
+        {showDialogue && currentScene?.dialogue && currentScene.dialogue.length > 0 && (
+          <div className="player-dialogue">
+            <div className="dialogue-display">
+              {currentScene.dialogue.map((line, i) => (
+                <div 
+                  key={i} 
+                  className={`dialogue-item ${i === dialogueIndex ? 'active' : i < dialogueIndex ? 'past' : 'future'}`}
+                >
+                  <span 
+                    className="dialogue-speaker"
+                    style={{ 
+                      color: getCharacterColor(line.character),
+                      background: line.character.includes('BOTH') || line.character.includes('ALL') ? getCharacterColor(line.character) : 'transparent',
+                      WebkitBackgroundClip: line.character.includes('BOTH') || line.character.includes('ALL') ? 'text' : 'unset',
+                      WebkitTextFillColor: line.character.includes('BOTH') || line.character.includes('ALL') ? 'transparent' : 'unset'
+                    }}
+                  >
+                    {line.character}
+                    {line.line_type !== 'spoken' && (
+                      <span className="line-type-badge">{line.line_type}</span>
+                    )}
+                  </span>
+                  <p className={`dialogue-content ${line.line_type === 'rap' ? 'rap-text' : ''}`}>
+                    {line.text}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Progress Bar */}
+        <div className="player-progress">
+          <div className="progress-bar">
+            <div className="progress-fill" style={{ width: `${progress}%` }} />
+          </div>
+          <span className="progress-text">{currentSceneIndex + 1} / {totalScenes} scenes</span>
+        </div>
+
+        {/* Controls */}
+        <div className="player-controls">
+          <div className="controls-left">
+            <button onClick={handlePrevScene} disabled={currentSceneIndex === 0} data-testid="player-prev">
+              <SkipBack className="w-5 h-5" />
+            </button>
+            
+            {isPlaying ? (
+              <button onClick={handlePause} className="play-btn" data-testid="player-pause">
+                <Pause className="w-6 h-6" />
+              </button>
+            ) : (
+              <button onClick={handlePlay} className="play-btn" data-testid="player-play">
+                <Play className="w-6 h-6" />
+              </button>
+            )}
+            
+            <button onClick={handleStop} data-testid="player-stop">
+              <Square className="w-5 h-5" />
+            </button>
+            
+            <button onClick={handleNextScene} disabled={currentSceneIndex === totalScenes - 1} data-testid="player-next">
+              <SkipForward className="w-5 h-5" />
+            </button>
+          </div>
+
+          <div className="controls-right">
+            <button onClick={() => setIsMuted(!isMuted)} data-testid="player-mute">
+              {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
+            </button>
+            <button onClick={toggleFullscreen} data-testid="player-fullscreen">
+              {isFullscreen ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
+            </button>
+          </div>
+        </div>
+
+        {/* Hidden Audio */}
+        <audio ref={audioRef} loop>
+          <source src={LOFI_TRACKS[0]} type="audio/mpeg" />
+        </audio>
+      </div>
+    </div>
+  );
+};
+
+// ==================== DOWNLOAD/EXPORT MODAL ====================
+
+const ExportModal = ({ episode, onClose }) => {
+  const [youtubeData, setYoutubeData] = useState(null);
+  const [socialData, setSocialData] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const fetchExportData = async () => {
+      setLoading(true);
+      try {
+        const [ytRes, socialRes] = await Promise.all([
+          axios.get(`${API}/episodes/${episode.id}/export/youtube`),
+          axios.get(`${API}/episodes/${episode.id}/export/social`)
+        ]);
+        setYoutubeData(ytRes.data);
+        setSocialData(socialRes.data);
+      } catch (e) {
+        console.error("Error fetching export data:", e);
+      }
+      setLoading(false);
+    };
+    fetchExportData();
+  }, [episode.id]);
+
+  const handleDownloadScript = () => {
+    window.open(`${API}/episodes/${episode.id}/export/script`, '_blank');
+  };
+
+  const handleDownloadJSON = () => {
+    window.open(`${API}/episodes/${episode.id}/export/json`, '_blank');
+  };
+
+  const copyToClipboard = (text, label) => {
+    navigator.clipboard.writeText(text);
+    alert(`${label} copied to clipboard!`);
+  };
+
+  return (
+    <div className="modal-overlay">
+      <div className="export-modal">
+        <div className="modal-header">
+          <h2>Export & Download</h2>
+          <button onClick={onClose}><X className="w-6 h-6" /></button>
+        </div>
+
+        <div className="export-sections">
+          {/* Download Section */}
+          <div className="export-section">
+            <h3><Download className="w-5 h-5" /> Download for Offline</h3>
+            <div className="export-buttons">
+              <button onClick={handleDownloadScript} className="export-btn" data-testid="download-script">
+                <FileText className="w-5 h-5" />
+                <span>Download Script (.txt)</span>
+              </button>
+              <button onClick={handleDownloadJSON} className="export-btn" data-testid="download-json">
+                <FileJson className="w-5 h-5" />
+                <span>Download Data (.json)</span>
+              </button>
+            </div>
+          </div>
+
+          {/* YouTube Section */}
+          <div className="export-section">
+            <h3><Youtube className="w-5 h-5" /> YouTube Ready</h3>
+            {loading ? (
+              <div className="loading-spinner small" />
+            ) : youtubeData && (
+              <div className="export-content">
+                <p className="export-label">Video Title:</p>
+                <div className="export-copyable">
+                  <span>{youtubeData.title}</span>
+                  <button onClick={() => copyToClipboard(youtubeData.title, 'Title')}>Copy</button>
+                </div>
+                <p className="export-label">Description:</p>
+                <div className="export-textarea">
+                  <pre>{youtubeData.youtube_description}</pre>
+                  <button onClick={() => copyToClipboard(youtubeData.youtube_description, 'Description')}>Copy</button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Social Media Section */}
+          <div className="export-section">
+            <h3><Share2 className="w-5 h-5" /> Social Media</h3>
+            {loading ? (
+              <div className="loading-spinner small" />
+            ) : socialData && (
+              <div className="social-exports">
+                <div className="social-item">
+                  <div className="social-header">
+                    <Twitter className="w-4 h-4" /> Twitter/X
+                  </div>
+                  <p>{socialData.twitter}</p>
+                  <button onClick={() => copyToClipboard(socialData.twitter, 'Twitter post')}>Copy</button>
+                </div>
+                <div className="social-item">
+                  <div className="social-header">
+                    <Instagram className="w-4 h-4" /> Instagram
+                  </div>
+                  <p>{socialData.instagram.substring(0, 200)}...</p>
+                  <button onClick={() => copyToClipboard(socialData.instagram, 'Instagram caption')}>Copy</button>
+                </div>
+                <div className="social-item">
+                  <div className="social-header">
+                    <Film className="w-4 h-4" /> TikTok
+                  </div>
+                  <p>{socialData.tiktok}</p>
+                  <button onClick={() => copyToClipboard(socialData.tiktok, 'TikTok caption')}>Copy</button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ==================== CHARACTER CARD ====================
+
 const CharacterCard = ({ character, detailed = false }) => {
+  const isMainCast = character.name === "CelestialG" || character.name === "Lil Pants";
   const isPrimary = character.name === "CelestialG";
+  
+  const getCharacterEmoji = (name) => {
+    if (name === "CelestialG") return '✨';
+    if (name === "Lil Pants") return '🎮';
+    if (name === "Little Star") return '⭐';
+    if (name === "Ancestral Elder") return '🌙';
+    if (name === "DJ Nebula") return '🎵';
+    return '🌟';
+  };
   
   return (
     <div 
-      className={`character-card ${isPrimary ? 'celestialg' : 'lilpants'}`}
+      className={`character-card ${isPrimary ? 'celestialg' : character.name === 'Lil Pants' ? 'lilpants' : ''}`}
       data-testid={`character-card-${character.name.toLowerCase().replace(' ', '-')}`}
     >
-      <div className="character-portrait-container">
-        <img 
-          src={CHARACTER_ART} 
-          alt={character.name}
-          className={`character-portrait ${isPrimary ? 'celestialg-portrait' : 'lilpants-portrait'}`}
-        />
-        <div className="character-glow" style={{ background: `radial-gradient(circle, ${character.color_primary}40 0%, transparent 70%)` }} />
-      </div>
+      {isMainCast ? (
+        <div className="character-portrait-container">
+          <img 
+            src={CHARACTER_ART} 
+            alt={character.name}
+            className={`character-portrait ${isPrimary ? 'celestialg-portrait' : 'lilpants-portrait'}`}
+          />
+          <div className="character-glow" style={{ background: `radial-gradient(circle, ${character.color_primary}40 0%, transparent 70%)` }} />
+        </div>
+      ) : (
+        <div className="character-avatar" style={{ background: `linear-gradient(135deg, ${character.color_primary}, ${character.color_secondary})` }}>
+          <span className="text-4xl">{getCharacterEmoji(character.name)}</span>
+        </div>
+      )}
       <h3 className="text-2xl font-bold mt-4" style={{ color: character.color_primary }}>{character.name}</h3>
       <p className="text-gray-300 text-sm mt-1">{character.role}</p>
       
@@ -141,6 +504,9 @@ const SceneCard = ({ scene, episodeTitle }) => {
   const getCharacterColor = (char) => {
     if (char.includes('CELESTIALG')) return '#D4A574';
     if (char.includes('LIL PANTS')) return '#A67B5B';
+    if (char.includes('LITTLE STAR')) return '#FFD700';
+    if (char.includes('ELDER') || char.includes('ANCESTRAL')) return '#C0C0C0';
+    if (char.includes('DJ NEBULA')) return '#8B5CF6';
     return '#9CA3AF';
   };
 
@@ -210,7 +576,7 @@ const SceneCard = ({ scene, episodeTitle }) => {
 
 const HomePage = () => {
   const [characters, setCharacters] = useState([]);
-  const [featuredEpisode, setFeaturedEpisode] = useState(null);
+  const [episodes, setEpisodes] = useState([]);
   const [loading, setLoading] = useState(true);
 
   const seedAndFetch = useCallback(async () => {
@@ -225,9 +591,7 @@ const HomePage = () => {
       ]);
       
       setCharacters(charsRes.data);
-      if (epsRes.data.length > 0) {
-        setFeaturedEpisode(epsRes.data[0]);
-      }
+      setEpisodes(epsRes.data);
     } catch (e) {
       console.error("Error fetching data:", e);
     } finally {
@@ -238,6 +602,10 @@ const HomePage = () => {
   useEffect(() => {
     seedAndFetch();
   }, [seedAndFetch]);
+
+  // Filter main characters for preview
+  const mainCharacters = characters.filter(c => c.name === "CelestialG" || c.name === "Lil Pants");
+  const featuredEpisode = episodes.find(ep => ep.episode_number === 1);
 
   if (loading) {
     return (
@@ -274,7 +642,7 @@ const HomePage = () => {
           </div>
           <div className="hero-cta">
             <Link to="/episodes" className="btn-primary" data-testid="watch-now-btn">
-              <Play className="w-5 h-5" /> Watch Episode 1
+              <Play className="w-5 h-5" /> Watch Episodes
             </Link>
             <Link to="/characters" className="btn-secondary" data-testid="meet-characters-btn">
               <Users className="w-5 h-5" /> Meet the Characters
@@ -283,33 +651,38 @@ const HomePage = () => {
         </div>
       </section>
 
-      {/* Featured Episode */}
-      {featuredEpisode && (
-        <section className="section" data-testid="featured-episode">
-          <div className="section-header">
-            <Star className="w-6 h-6 text-gold" />
-            <h2>Featured Episode</h2>
-          </div>
-          <div className="featured-card">
-            <div className="featured-image" style={{ backgroundImage: `url(${COSMIC_IMAGES.nebula})` }}>
-              <div className="featured-overlay">
-                <span className="episode-badge">S{featuredEpisode.season} E{featuredEpisode.episode_number}</span>
+      {/* Episodes Preview */}
+      <section className="section" data-testid="episodes-preview">
+        <div className="section-header">
+          <Film className="w-6 h-6 text-gold" />
+          <h2>Latest Episodes</h2>
+        </div>
+        <div className="episodes-preview-grid">
+          {episodes.slice(0, 2).map(ep => (
+            <Link key={ep.id} to={`/episodes/${ep.id}`} className="episode-preview-card">
+              <div className="episode-thumbnail" style={{ backgroundImage: `url(${COSMIC_IMAGES[ep.episode_number === 1 ? 'stars' : 'home']})` }}>
+                <span className="episode-badge">S{ep.season} E{ep.episode_number}</span>
+                <div className="episode-play-overlay">
+                  <Play className="w-12 h-12" />
+                </div>
               </div>
-            </div>
-            <div className="featured-content">
-              <h3>{featuredEpisode.title}</h3>
-              <p className="text-gray-400 mt-2">{featuredEpisode.description}</p>
-              <div className="featured-meta">
-                <span><Film className="w-4 h-4" /> {featuredEpisode.format}</span>
-                <span><Sparkles className="w-4 h-4" /> {featuredEpisode.style}</span>
+              <div className="episode-info">
+                <h3>{ep.title}</h3>
+                <p>{ep.description?.slice(0, 80)}...</p>
+                <div className="episode-meta">
+                  <span>{ep.length}</span>
+                  <span>{ep.scenes?.length || 0} scenes</span>
+                </div>
               </div>
-              <Link to={`/episodes/${featuredEpisode.id}`} className="btn-primary mt-4" data-testid="view-episode-btn">
-                View Full Script <ChevronRight className="w-4 h-4" />
-              </Link>
-            </div>
-          </div>
-        </section>
-      )}
+            </Link>
+          ))}
+        </div>
+        <div className="text-center mt-6">
+          <Link to="/episodes" className="btn-secondary">
+            View All Episodes <ChevronRight className="w-4 h-4" />
+          </Link>
+        </div>
+      </section>
 
       {/* Characters Preview */}
       <section className="section" data-testid="characters-preview">
@@ -318,13 +691,13 @@ const HomePage = () => {
           <h2>Meet the Stars</h2>
         </div>
         <div className="characters-grid">
-          {characters.map(char => (
+          {mainCharacters.map(char => (
             <CharacterCard key={char.id} character={char} />
           ))}
         </div>
         <div className="text-center mt-8">
           <Link to="/characters" className="btn-secondary">
-            View Full Profiles <ChevronRight className="w-4 h-4" />
+            View All {characters.length} Characters <ChevronRight className="w-4 h-4" />
           </Link>
         </div>
       </section>
@@ -400,7 +773,7 @@ const EpisodesPage = () => {
         <div className="episodes-grid">
           {episodes.map(ep => (
             <Link key={ep.id} to={`/episodes/${ep.id}`} className="episode-card" data-testid={`episode-card-${ep.episode_number}`}>
-              <div className="episode-thumbnail" style={{ backgroundImage: `url(${COSMIC_IMAGES.stars})` }}>
+              <div className="episode-thumbnail" style={{ backgroundImage: `url(${COSMIC_IMAGES[ep.episode_number === 1 ? 'stars' : ep.episode_number === 2 ? 'home' : 'nebula']})` }}>
                 <span className="episode-badge">S{ep.season} E{ep.episode_number}</span>
               </div>
               <div className="episode-info">
@@ -435,7 +808,8 @@ const EpisodeDetailPage = () => {
   const navigate = useNavigate();
   const [episode, setEpisode] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [isPlaying, setIsPlaying] = useState(false);
+  const [showPlayer, setShowPlayer] = useState(false);
+  const [showExport, setShowExport] = useState(false);
 
   useEffect(() => {
     const fetchEpisode = async () => {
@@ -500,14 +874,20 @@ const EpisodeDetailPage = () => {
               <span className="badge">{episode.length}</span>
             </div>
             
-            <div className="flex gap-3 mt-6">
+            <div className="flex flex-wrap gap-3 mt-6">
               <button 
-                onClick={() => setIsPlaying(!isPlaying)} 
+                onClick={() => setShowPlayer(true)} 
                 className="btn-primary"
-                data-testid="play-btn"
+                data-testid="play-episode-btn"
               >
-                {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}
-                {isPlaying ? 'Pause' : 'Play Scene Audio'}
+                <Play className="w-5 h-5" /> Watch Episode
+              </button>
+              <button 
+                onClick={() => setShowExport(true)} 
+                className="btn-secondary"
+                data-testid="export-btn"
+              >
+                <Download className="w-4 h-4" /> Download / Export
               </button>
               <Link to={`/episodes/${id}/edit`} className="btn-secondary" data-testid="edit-episode-btn">
                 <Edit className="w-4 h-4" /> Edit
@@ -531,6 +911,16 @@ const EpisodeDetailPage = () => {
           ))}
         </div>
       </div>
+
+      {/* Player Modal */}
+      {showPlayer && (
+        <EpisodePlayer episode={episode} onClose={() => setShowPlayer(false)} />
+      )}
+
+      {/* Export Modal */}
+      {showExport && (
+        <ExportModal episode={episode} onClose={() => setShowExport(false)} />
+      )}
     </div>
   );
 };
@@ -558,6 +948,10 @@ const CharactersPage = () => {
     return <div className="min-h-screen flex items-center justify-center"><div className="loading-spinner" /></div>;
   }
 
+  // Separate main cast from supporting
+  const mainCast = characters.filter(c => c.name === "CelestialG" || c.name === "Lil Pants");
+  const supportingCast = characters.filter(c => c.name !== "CelestialG" && c.name !== "Lil Pants");
+
   return (
     <div className="page-container pt-24">
       <StarField />
@@ -567,11 +961,31 @@ const CharactersPage = () => {
           <p className="page-subtitle">Meet the stars of our cosmic story</p>
         </div>
 
-        <div className="characters-detail-grid">
-          {characters.map(char => (
-            <CharacterCard key={char.id} character={char} detailed />
-          ))}
+        {/* Main Cast */}
+        <div className="mb-12">
+          <h2 className="text-xl font-bold text-gold mb-6 flex items-center gap-2">
+            <Star className="w-5 h-5" /> Main Cast
+          </h2>
+          <div className="characters-detail-grid">
+            {mainCast.map(char => (
+              <CharacterCard key={char.id} character={char} detailed />
+            ))}
+          </div>
         </div>
+
+        {/* Supporting Cast */}
+        {supportingCast.length > 0 && (
+          <div>
+            <h2 className="text-xl font-bold text-purple-400 mb-6 flex items-center gap-2">
+              <Users className="w-5 h-5" /> Supporting Cast
+            </h2>
+            <div className="characters-detail-grid three-col">
+              {supportingCast.map(char => (
+                <CharacterCard key={char.id} character={char} detailed />
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -650,7 +1064,7 @@ const StoryboardPage = () => {
                   </div>
                   
                   <div className="storyboard-visual" style={{ 
-                    backgroundImage: `url(${COSMIC_IMAGES[Object.keys(COSMIC_IMAGES)[index % 4]]})` 
+                    backgroundImage: `url(${COSMIC_IMAGES[Object.keys(COSMIC_IMAGES)[index % 6]]})` 
                   }}>
                     <div className="storyboard-visual-overlay">
                       <Eye className="w-8 h-8 text-white/50" />
@@ -756,7 +1170,6 @@ const EpisodeFormPage = () => {
 
   const removeScene = (index) => {
     const newScenes = formData.scenes.filter((_, i) => i !== index);
-    // Renumber scenes
     newScenes.forEach((scene, i) => scene.scene_number = i + 1);
     setFormData({ ...formData, scenes: newScenes });
   };

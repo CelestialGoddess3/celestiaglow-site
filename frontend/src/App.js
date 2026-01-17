@@ -15,6 +15,9 @@ const COSMIC_IMAGES = {
   energy: "https://images.unsplash.com/photo-1610209455607-89e8b3e0e393"
 };
 
+// Character artwork reference
+const CHARACTER_ART = "https://customer-assets.emergentagent.com/job_cartoon-central-1/artifacts/ygrvy43a_BBED309A-C721-4DFF-ABC9-94FE697B078B.png";
+
 // ==================== COMPONENTS ====================
 
 const StarField = () => (

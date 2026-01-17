@@ -254,6 +254,9 @@ const HomePage = () => {
         <div className="hero-bg" style={{ backgroundImage: `url(${COSMIC_IMAGES.hero})` }} />
         <StarField />
         <div className="hero-content">
+          <div className="hero-character-art">
+            <img src={CHARACTER_ART} alt="CelestialG & Lil Pants" className="hero-characters-image" />
+          </div>
           <h1 className="hero-title">
             <span className="text-gold">CelestialG</span>
             <span className="text-white"> & </span>

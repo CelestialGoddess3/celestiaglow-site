@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -6,10 +6,9 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
-from typing import List
+from typing import List, Optional
 import uuid
 from datetime import datetime, timezone
-
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -20,51 +19,318 @@ client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
 # Create the main app without a prefix
-app = FastAPI()
+app = FastAPI(title="CelestialG & Lil Pants API")
 
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
+# ==================== MODELS ====================
 
-# Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
-    
+class DialogueLine(BaseModel):
+    character: str
+    line_type: str = "spoken"  # spoken, rap, sung
+    text: str
+
+class Scene(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    scene_number: int
+    title: str
+    visual: str
+    camera: str
+    dialogue: List[DialogueLine] = []
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
+class Episode(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    title: str
+    episode_number: int
+    season: int = 1
+    format: str = "Musical / Rap Freestyle"
+    audience: str = "All ages (clean language)"
+    style: str = "Afro-Indigenous • Painterly • Cinematic • Light comedy"
+    length: str = "~3–4 minutes"
+    description: str = ""
+    scenes: List[Scene] = []
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-# Add your routes to the router instead of directly to app
+class EpisodeCreate(BaseModel):
+    title: str
+    episode_number: int
+    season: int = 1
+    format: str = "Musical / Rap Freestyle"
+    audience: str = "All ages (clean language)"
+    style: str = "Afro-Indigenous • Painterly • Cinematic • Light comedy"
+    length: str = "~3–4 minutes"
+    description: str = ""
+    scenes: List[Scene] = []
+
+class EpisodeUpdate(BaseModel):
+    title: Optional[str] = None
+    episode_number: Optional[int] = None
+    season: Optional[int] = None
+    format: Optional[str] = None
+    audience: Optional[str] = None
+    style: Optional[str] = None
+    length: Optional[str] = None
+    description: Optional[str] = None
+    scenes: Optional[List[Scene]] = None
+
+class Character(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    name: str
+    full_name: str = ""
+    description: str
+    skin_tone: str
+    hair_style: str
+    personality_traits: List[str] = []
+    role: str
+    color_primary: str
+    color_secondary: str
+    quote: str = ""
+    rap_verse: str = ""
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class CharacterCreate(BaseModel):
+    name: str
+    full_name: str = ""
+    description: str
+    skin_tone: str
+    hair_style: str
+    personality_traits: List[str] = []
+    role: str
+    color_primary: str
+    color_secondary: str
+    quote: str = ""
+    rap_verse: str = ""
+
+# ==================== HELPER FUNCTIONS ====================
+
+def serialize_doc(doc):
+    """Convert datetime objects to ISO strings for MongoDB storage"""
+    if isinstance(doc, dict):
+        for key, value in doc.items():
+            if isinstance(value, datetime):
+                doc[key] = value.isoformat()
+            elif isinstance(value, dict):
+                serialize_doc(value)
+            elif isinstance(value, list):
+                for item in value:
+                    if isinstance(item, dict):
+                        serialize_doc(item)
+    return doc
+
+def deserialize_doc(doc):
+    """Convert ISO strings back to datetime objects"""
+    if isinstance(doc, dict):
+        for key in ['created_at', 'updated_at']:
+            if key in doc and isinstance(doc[key], str):
+                doc[key] = datetime.fromisoformat(doc[key])
+    return doc
+
+# ==================== EPISODE ROUTES ====================
+
 @api_router.get("/")
 async def root():
-    return {"message": "Hello World"}
+    return {"message": "CelestialG & Lil Pants API", "version": "1.0"}
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
-    
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
-    
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
+@api_router.get("/episodes", response_model=List[Episode])
+async def get_episodes():
+    episodes = await db.episodes.find({}, {"_id": 0}).to_list(100)
+    return [deserialize_doc(ep) for ep in episodes]
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)
+@api_router.get("/episodes/{episode_id}", response_model=Episode)
+async def get_episode(episode_id: str):
+    episode = await db.episodes.find_one({"id": episode_id}, {"_id": 0})
+    if not episode:
+        raise HTTPException(status_code=404, detail="Episode not found")
+    return deserialize_doc(episode)
+
+@api_router.post("/episodes", response_model=Episode)
+async def create_episode(input: EpisodeCreate):
+    episode = Episode(**input.model_dump())
+    doc = serialize_doc(episode.model_dump())
+    await db.episodes.insert_one(doc)
+    return episode
+
+@api_router.put("/episodes/{episode_id}", response_model=Episode)
+async def update_episode(episode_id: str, input: EpisodeUpdate):
+    existing = await db.episodes.find_one({"id": episode_id})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Episode not found")
     
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
+    update_data = {k: v for k, v in input.model_dump().items() if v is not None}
+    update_data['updated_at'] = datetime.now(timezone.utc).isoformat()
     
-    return status_checks
+    await db.episodes.update_one({"id": episode_id}, {"$set": update_data})
+    updated = await db.episodes.find_one({"id": episode_id}, {"_id": 0})
+    return deserialize_doc(updated)
+
+@api_router.delete("/episodes/{episode_id}")
+async def delete_episode(episode_id: str):
+    result = await db.episodes.delete_one({"id": episode_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Episode not found")
+    return {"message": "Episode deleted successfully"}
+
+# ==================== CHARACTER ROUTES ====================
+
+@api_router.get("/characters", response_model=List[Character])
+async def get_characters():
+    characters = await db.characters.find({}, {"_id": 0}).to_list(100)
+    return [deserialize_doc(char) for char in characters]
+
+@api_router.get("/characters/{character_id}", response_model=Character)
+async def get_character(character_id: str):
+    character = await db.characters.find_one({"id": character_id}, {"_id": 0})
+    if not character:
+        raise HTTPException(status_code=404, detail="Character not found")
+    return deserialize_doc(character)
+
+@api_router.post("/characters", response_model=Character)
+async def create_character(input: CharacterCreate):
+    character = Character(**input.model_dump())
+    doc = serialize_doc(character.model_dump())
+    await db.characters.insert_one(doc)
+    return character
+
+@api_router.delete("/characters/{character_id}")
+async def delete_character(character_id: str):
+    result = await db.characters.delete_one({"id": character_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Character not found")
+    return {"message": "Character deleted successfully"}
+
+# ==================== SEED DATA ROUTE ====================
+
+@api_router.post("/seed")
+async def seed_data():
+    """Seed the database with Episode 1 and main characters"""
+    
+    # Check if data already exists
+    existing_episodes = await db.episodes.count_documents({})
+    existing_characters = await db.characters.count_documents({})
+    
+    if existing_episodes > 0 and existing_characters > 0:
+        return {"message": "Data already seeded", "episodes": existing_episodes, "characters": existing_characters}
+    
+    # Seed Characters
+    characters_data = [
+        {
+            "name": "CelestialG",
+            "full_name": "CelestialG",
+            "description": "A radiant creator with honey golden-caramel skin that glows softly like starlight. Her full Afro curls move gently as if touched by celestial winds. She's a mother, maker, and spiritual guide who builds worlds with her words while maintaining perfect balance between creativity and real life.",
+            "skin_tone": "Honey golden-caramel",
+            "hair_style": "Full Afro curls that move with starlight",
+            "personality_traits": ["Confident", "Playful", "Creative", "Spiritual", "Balanced", "Strong imagination", "Warm", "Teasing"],
+            "role": "Mother, Maker, Creator",
+            "color_primary": "#D4A574",
+            "color_secondary": "#FFB347",
+            "quote": "Tap in.",
+            "rap_verse": "Honey-gold glow, yeah I carry that light\nAfro curls crowned, stars wrapped tight\nIndigenous roots, cosmic in my veins\nI create with intention, turn pressure to gain\nMother and maker, imagination strong\nBuild worlds with my words, still laugh all day long\nSpiritual balance, but I'm real, not stiff\nCelestialG present — yeah, that's the gift"
+        },
+        {
+            "name": "Lil Pants",
+            "full_name": "Lil Pants",
+            "description": "A grounded provider with caramel frappuccino skin tone and mixed Indigenous wavy curls in a short faded box cut. Always calm and steady, he's a husband, father, and dedicated gamer who streams nightly. His presence is wide even though he doesn't say much.",
+            "skin_tone": "Caramel frappuccino",
+            "hair_style": "Mixed Indigenous wavy curls, short faded box cut",
+            "personality_traits": ["Calm", "Grounded", "Provider", "Protective", "Dry humor", "Steady", "Loving", "Cool"],
+            "role": "Husband, Father, Gamer, Provider",
+            "color_primary": "#A67B5B",
+            "color_secondary": "#C19A6B",
+            "quote": "We just getting started.",
+            "rap_verse": "Caramel frappé skin, built steady, no rush\nProvider every day, still creating with love\nHusband. Father. Stream nightly, stay live\nGaming hub buzzing when the moon hits the sky\nIndigenous wave fade clean on the side\nI don't say much, but my presence is wide\nProtect what I love, I don't flex, I provide\nLil Pants in the stars — yeah I'm cool with the ride"
+        }
+    ]
+    
+    for char_data in characters_data:
+        char = Character(**char_data)
+        doc = serialize_doc(char.model_dump())
+        await db.characters.insert_one(doc)
+    
+    # Seed Episode 1
+    episode1_data = {
+        "title": "Introductions in the Stars",
+        "episode_number": 1,
+        "season": 1,
+        "format": "Musical / Rap Freestyle",
+        "audience": "All ages (clean language)",
+        "style": "Afro-Indigenous • Painterly • Cinematic • Light comedy",
+        "length": "~3–4 minutes",
+        "description": "Meet CelestialG and Lil Pants as they introduce themselves through freestyle rap in a beautiful cosmic setting. This pilot episode establishes their personalities, their bond, and the unique visual style of the series.",
+        "scenes": [
+            {
+                "id": str(uuid.uuid4()),
+                "scene_number": 1,
+                "title": "OPENING – STARFIELD",
+                "visual": "Slow-moving star field, soft cosmic clouds drifting. Subtle lo-fi hip-hop beat fades in (90–100 BPM).",
+                "camera": "Slow forward push.",
+                "dialogue": [
+                    {"character": "BOTH", "line_type": "spoken", "text": "Yeah… We right here."}
+                ]
+            },
+            {
+                "id": str(uuid.uuid4()),
+                "scene_number": 2,
+                "title": "CELESTIALG ENTERS FRAME",
+                "visual": "CelestialG steps forward. Honey golden-caramel skin glows softly. Full Afro curls move gently as if touched by starlight.",
+                "camera": "Medium shot, slow sway. Warm rim light.",
+                "dialogue": [
+                    {"character": "CELESTIALG", "line_type": "rap", "text": "Honey-gold glow, yeah I carry that light\nAfro curls crowned, stars wrapped tight\nIndigenous roots, cosmic in my veins\nI create with intention, turn pressure to gain\nMother and maker, imagination strong\nBuild worlds with my words, still laugh all day long\nSpiritual balance, but I'm real, not stiff\nCelestialG present — yeah, that's the gift"}
+                ]
+            },
+            {
+                "id": str(uuid.uuid4()),
+                "scene_number": 3,
+                "title": "LIL PANTS ENTERS FRAME",
+                "visual": "Lil Pants steps into view beside her. Caramel frappuccino skin tone, mixed Indigenous wavy curls in a short faded box cut. Controller casually in hand.",
+                "camera": "Side angle rotates gently to front. Cooler light with warm edge glow.",
+                "dialogue": [
+                    {"character": "LIL PANTS", "line_type": "rap", "text": "Caramel frappé skin, built steady, no rush\nProvider every day, still creating with love\nHusband. Father. Stream nightly, stay live\nGaming hub buzzing when the moon hits the sky\nIndigenous wave fade clean on the side\nI don't say much, but my presence is wide\nProtect what I love, I don't flex, I provide\nLil Pants in the stars — yeah I'm cool with the ride"}
+                ]
+            },
+            {
+                "id": str(uuid.uuid4()),
+                "scene_number": 4,
+                "title": "COMEDIC BEAT – BOTH ON SCREEN",
+                "visual": "They sit side-by-side on a glowing constellation line.",
+                "camera": "Balanced two-shot.",
+                "dialogue": [
+                    {"character": "CELESTIALG", "line_type": "spoken", "text": "You always this calm?"},
+                    {"character": "LIL PANTS", "line_type": "spoken", "text": "Somebody gotta balance you."}
+                ]
+            },
+            {
+                "id": str(uuid.uuid4()),
+                "scene_number": 5,
+                "title": "SHARED HOOK – TOGETHER",
+                "visual": "Stars brighten and pulse gently with the rhythm.",
+                "camera": "Slow pull back.",
+                "dialogue": [
+                    {"character": "BOTH", "line_type": "rap", "text": "We build together, yeah we move as one\nFrom the roots to the sky, still get it done\nFamily first, creativity strong\nCelestialG & Lil Pants — welcome to the song"}
+                ]
+            },
+            {
+                "id": str(uuid.uuid4()),
+                "scene_number": 6,
+                "title": "OUTRO – CONSTELLATION FORM",
+                "visual": "Stars rearrange to form their names. Music fades gently.",
+                "camera": "Fade to wide.",
+                "dialogue": [
+                    {"character": "LIL PANTS", "line_type": "spoken", "text": "We just getting started."},
+                    {"character": "CELESTIALG", "line_type": "spoken", "text": "Tap in."}
+                ]
+            }
+        ]
+    }
+    
+    episode = Episode(**episode1_data)
+    doc = serialize_doc(episode.model_dump())
+    await db.episodes.insert_one(doc)
+    
+    return {"message": "Data seeded successfully", "episodes": 1, "characters": 2}
 
 # Include the router in the main app
 app.include_router(api_router)

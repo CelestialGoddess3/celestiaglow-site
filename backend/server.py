@@ -212,6 +212,223 @@ async def delete_character(character_id: str):
         raise HTTPException(status_code=404, detail="Character not found")
     return {"message": "Character deleted successfully"}
 
+# ==================== IMAGE GENERATION ROUTES ====================
+
+class ImageGenerationRequest(BaseModel):
+    scene_id: str
+    prompt_override: Optional[str] = None
+
+class SceneImage(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    scene_id: str
+    episode_id: str
+    image_type: str  # "main", "character", "background", "action"
+    prompt: str
+    image_base64: str
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+def build_scene_prompts(scene: dict, episode: dict, characters: list) -> List[dict]:
+    """Build multiple image prompts for a scene"""
+    prompts = []
+    
+    # Base style for all images
+    base_style = "cartoon animation style, Afro-Indigenous aesthetic, warm cosmic colors, painterly cinematic look, honey gold and caramel tones, starfield background, family-friendly, high quality illustration"
+    
+    # Character reference info
+    celestialg_desc = "CelestialG: Black woman with honey golden-caramel glowing skin, full beautiful Afro curls, warm confident expression"
+    lilpants_desc = "Lil Pants: Black man with caramel frappuccino skin, short faded box cut with wavy curls, calm cool demeanor, gaming controller"
+    littlestar_desc = "Little Star: Child with warm caramel skin with golden undertones, soft curly puffs hair that sparkles, curious joyful expression"
+    
+    scene_title = scene.get('title', '')
+    scene_visual = scene.get('visual', '')
+    scene_camera = scene.get('camera', '')
+    
+    # 1. Main scene establishing shot
+    main_prompt = f"{scene_visual}. {base_style}. Camera: {scene_camera}"
+    prompts.append({
+        "type": "main",
+        "prompt": main_prompt,
+        "description": f"Main shot: {scene_title}"
+    })
+    
+    # 2. Generate character-focused images based on dialogue
+    dialogue = scene.get('dialogue', [])
+    for i, line in enumerate(dialogue):
+        character = line.get('character', '').upper()
+        line_type = line.get('line_type', 'spoken')
+        text = line.get('text', '')
+        
+        if 'CELESTIALG' in character and 'LIL PANTS' not in character:
+            char_prompt = f"{celestialg_desc}, {scene_visual}, {'rapping with confidence and style' if line_type == 'rap' else 'speaking warmly'}, {base_style}"
+            prompts.append({
+                "type": "character",
+                "prompt": char_prompt,
+                "description": f"CelestialG: {text[:50]}..."
+            })
+        elif 'LIL PANTS' in character and 'CELESTIALG' not in character:
+            char_prompt = f"{lilpants_desc}, {scene_visual}, {'rapping with calm flow' if line_type == 'rap' else 'speaking coolly'}, {base_style}"
+            prompts.append({
+                "type": "character", 
+                "prompt": char_prompt,
+                "description": f"Lil Pants: {text[:50]}..."
+            })
+        elif 'LITTLE STAR' in character:
+            char_prompt = f"{littlestar_desc}, {scene_visual}, excited and joyful, {base_style}"
+            prompts.append({
+                "type": "character",
+                "prompt": char_prompt,
+                "description": f"Little Star: {text[:50]}..."
+            })
+        elif 'BOTH' in character or 'ALL' in character:
+            if 'LITTLE STAR' in scene_visual or 'Little Star' in scene_visual or 'ALL THREE' in character:
+                together_prompt = f"{celestialg_desc} and {lilpants_desc} and {littlestar_desc}, together as a family, {scene_visual}, {'performing together' if line_type == 'rap' else 'sharing a moment'}, {base_style}"
+            else:
+                together_prompt = f"{celestialg_desc} and {lilpants_desc}, side by side as couple, {scene_visual}, {'rapping in harmony' if line_type == 'rap' else 'connected moment'}, {base_style}"
+            prompts.append({
+                "type": "character",
+                "prompt": together_prompt,
+                "description": f"Together: {text[:50]}..."
+            })
+    
+    # 3. Background/atmosphere shot
+    bg_prompt = f"Cosmic background scene, {scene_visual}, no characters, atmospheric establishing shot, {base_style}"
+    prompts.append({
+        "type": "background",
+        "prompt": bg_prompt,
+        "description": f"Background: {scene_title}"
+    })
+    
+    return prompts
+
+@api_router.get("/episodes/{episode_id}/scenes/{scene_id}/images")
+async def get_scene_images(episode_id: str, scene_id: str):
+    """Get all generated images for a scene"""
+    images = await db.scene_images.find(
+        {"episode_id": episode_id, "scene_id": scene_id},
+        {"_id": 0}
+    ).to_list(100)
+    return images
+
+@api_router.get("/episodes/{episode_id}/images")
+async def get_episode_images(episode_id: str):
+    """Get all generated images for an episode"""
+    images = await db.scene_images.find(
+        {"episode_id": episode_id},
+        {"_id": 0}
+    ).to_list(500)
+    return images
+
+@api_router.post("/episodes/{episode_id}/scenes/{scene_id}/generate-images")
+async def generate_scene_images(episode_id: str, scene_id: str, background_tasks: BackgroundTasks):
+    """Generate images for a specific scene"""
+    if not image_gen:
+        raise HTTPException(status_code=500, detail="Image generation not configured")
+    
+    # Get episode and scene
+    episode = await db.episodes.find_one({"id": episode_id}, {"_id": 0})
+    if not episode:
+        raise HTTPException(status_code=404, detail="Episode not found")
+    
+    scene = None
+    for s in episode.get('scenes', []):
+        if s['id'] == scene_id:
+            scene = s
+            break
+    
+    if not scene:
+        raise HTTPException(status_code=404, detail="Scene not found")
+    
+    # Get characters for reference
+    characters = await db.characters.find({}, {"_id": 0}).to_list(10)
+    
+    # Build prompts
+    prompts = build_scene_prompts(scene, episode, characters)
+    
+    # Generate images (this will run in background for long operations)
+    generated_images = []
+    
+    for prompt_info in prompts:
+        try:
+            images = await image_gen.generate_images(
+                prompt=prompt_info['prompt'],
+                model="gpt-image-1",
+                number_of_images=1
+            )
+            
+            if images and len(images) > 0:
+                image_base64 = base64.b64encode(images[0]).decode('utf-8')
+                
+                scene_image = SceneImage(
+                    scene_id=scene_id,
+                    episode_id=episode_id,
+                    image_type=prompt_info['type'],
+                    prompt=prompt_info['prompt'],
+                    image_base64=image_base64
+                )
+                
+                doc = serialize_doc(scene_image.model_dump())
+                await db.scene_images.insert_one(doc)
+                
+                generated_images.append({
+                    "id": scene_image.id,
+                    "type": prompt_info['type'],
+                    "description": prompt_info['description']
+                })
+        except Exception as e:
+            logger.error(f"Error generating image: {e}")
+            generated_images.append({
+                "type": prompt_info['type'],
+                "error": str(e)
+            })
+    
+    return {
+        "message": f"Generated {len([g for g in generated_images if 'error' not in g])} images for scene",
+        "scene_id": scene_id,
+        "images": generated_images
+    }
+
+@api_router.post("/episodes/{episode_id}/generate-all-images")
+async def generate_all_episode_images(episode_id: str):
+    """Generate images for all scenes in an episode"""
+    if not image_gen:
+        raise HTTPException(status_code=500, detail="Image generation not configured")
+    
+    episode = await db.episodes.find_one({"id": episode_id}, {"_id": 0})
+    if not episode:
+        raise HTTPException(status_code=404, detail="Episode not found")
+    
+    # Return info about what will be generated
+    scenes = episode.get('scenes', [])
+    characters = await db.characters.find({}, {"_id": 0}).to_list(10)
+    
+    total_images = 0
+    scene_info = []
+    
+    for scene in scenes:
+        prompts = build_scene_prompts(scene, episode, characters)
+        total_images += len(prompts)
+        scene_info.append({
+            "scene_id": scene['id'],
+            "scene_number": scene['scene_number'],
+            "title": scene['title'],
+            "images_to_generate": len(prompts)
+        })
+    
+    return {
+        "episode_id": episode_id,
+        "episode_title": episode['title'],
+        "total_scenes": len(scenes),
+        "total_images_to_generate": total_images,
+        "scenes": scene_info,
+        "note": "Call POST /api/episodes/{episode_id}/scenes/{scene_id}/generate-images for each scene"
+    }
+
+@api_router.delete("/episodes/{episode_id}/images")
+async def delete_episode_images(episode_id: str):
+    """Delete all generated images for an episode"""
+    result = await db.scene_images.delete_many({"episode_id": episode_id})
+    return {"message": f"Deleted {result.deleted_count} images"}
+
 # ==================== EXPORT/DOWNLOAD ROUTES ====================
 
 @api_router.get("/episodes/{episode_id}/export/json")

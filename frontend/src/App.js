@@ -207,6 +207,18 @@ const EpisodePlayer = ({ episode, onClose }) => {
     setIsFullscreen(!isFullscreen);
   };
 
+  const handlePrevImage = () => {
+    if (currentImageIndex > 0) {
+      setCurrentImageIndex(i => i - 1);
+    }
+  };
+
+  const handleNextImage = () => {
+    if (currentImageIndex < currentSceneImages.length - 1) {
+      setCurrentImageIndex(i => i + 1);
+    }
+  };
+
   const getCharacterColor = (char) => {
     if (char?.includes('CELESTIALG')) return '#D4A574';
     if (char?.includes('LIL PANTS')) return '#A67B5B';
@@ -215,6 +227,14 @@ const EpisodePlayer = ({ episode, onClose }) => {
     if (char?.includes('DJ NEBULA')) return '#8B5CF6';
     if (char?.includes('BOTH') || char?.includes('ALL')) return 'linear-gradient(90deg, #D4A574, #A67B5B)';
     return '#9CA3AF';
+  };
+
+  // Get background image - prefer generated image, fallback to cosmic stock image
+  const getBackgroundImage = () => {
+    if (currentImage?.image_base64) {
+      return `data:image/png;base64,${currentImage.image_base64}`;
+    }
+    return COSMIC_IMAGES[Object.keys(COSMIC_IMAGES)[currentSceneIndex % 6]];
   };
 
   if (!episode) return null;
@@ -228,17 +248,48 @@ const EpisodePlayer = ({ episode, onClose }) => {
             <span className="text-gold text-sm">S{episode.season} E{episode.episode_number}</span>
             <h2 className="text-xl font-bold text-white">{episode.title}</h2>
           </div>
-          <button onClick={onClose} className="player-close-btn" data-testid="player-close">
-            <X className="w-6 h-6" />
-          </button>
+          <div className="flex items-center gap-2">
+            {loadingImages && <Loader2 className="w-5 h-5 text-gold animate-spin" />}
+            {currentSceneImages.length > 0 && (
+              <span className="text-xs text-gray-400">
+                {currentImageIndex + 1}/{currentSceneImages.length} frames
+              </span>
+            )}
+            <button onClick={onClose} className="player-close-btn" data-testid="player-close">
+              <X className="w-6 h-6" />
+            </button>
+          </div>
         </div>
 
-        {/* Visual Display */}
-        <div className="player-visual" style={{ backgroundImage: `url(${COSMIC_IMAGES[Object.keys(COSMIC_IMAGES)[currentSceneIndex % 6]]})` }}>
+        {/* Visual Display - Now with Generated Images */}
+        <div className="player-visual" style={{ backgroundImage: `url(${getBackgroundImage()})` }}>
+          {/* Image navigation overlay */}
+          {currentSceneImages.length > 1 && (
+            <div className="image-nav-overlay">
+              <button 
+                onClick={handlePrevImage} 
+                disabled={currentImageIndex === 0}
+                className="image-nav-btn prev"
+              >
+                <ChevronLeft className="w-6 h-6" />
+              </button>
+              <button 
+                onClick={handleNextImage}
+                disabled={currentImageIndex === currentSceneImages.length - 1}
+                className="image-nav-btn next"
+              >
+                <ChevronRight className="w-6 h-6" />
+              </button>
+            </div>
+          )}
+          
           <div className="player-visual-overlay">
             <div className="scene-info">
               <span className="scene-badge">Scene {currentScene?.scene_number}</span>
               <h3 className="scene-title">{currentScene?.title}</h3>
+              {currentImage && (
+                <span className="image-type-badge">{currentImage.image_type}</span>
+              )}
             </div>
             
             <div className="visual-description">

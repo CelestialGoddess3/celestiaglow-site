@@ -1860,6 +1860,588 @@ async def seed_books_11_15():
         }
     }
 
+@api_router.post("/seed-books-16-20")
+async def seed_books_16_20():
+    """Seed the database with Books 16-20: Scriptures, Diaries, Rebirth Stories, and Goddess"""
+    
+    # Check if these books are already seeded
+    existing_book16 = await db.series.find_one({"title": "The Celestial Circle Compendium"})
+    if existing_book16:
+        existing_count = await db.series.count_documents({
+            "title": {"$in": [
+                "The Celestial Circle Compendium",
+                "The Celestial Crew Diaries: Behind the Glow",
+                "Celestial Bloom: Stories of Rebirth and Renewal",
+                "The Goddess Within: Awakening the Celestial Feminine"
+            ]}
+        })
+        return {"message": "Books 16-20 already seeded", "series": existing_count}
+    
+    # Create series for Books 16-20 (Books 16 & 17 are similar, so combining into one)
+    book_series = [
+        # Book 16/17 - The Celestial Circle Compendium
+        {
+            "title": "The Celestial Circle Compendium",
+            "author": "Areonia Jacobs",
+            "publisher": "Jacobs Brand / CelestiaGlow Publishing",
+            "description": "High Celestial Scriptures & Reflections. A sacred collection of verses, liturgies, and practices for daily spiritual nourishment. Includes the twelve teachings of the Celestial Circle.",
+            "style": "Spiritual • Devotional • Sacred Scriptures",
+            "color_primary": "#FFD700",
+            "color_secondary": "#E6E6FA",
+        },
+        # Book 18 - The Celestial Crew Diaries
+        {
+            "title": "The Celestial Crew Diaries: Behind the Glow",
+            "author": "Areonia Jacobs",
+            "publisher": "Jacobs Brand / CelestiaGlow Publishing",
+            "description": "Behind-the-scenes diary entries from the Celestial Crew. Stories of late nights, shared dreams, divine alignment, and the journey of creative souls building something eternal.",
+            "style": "Personal • Inspirational • Behind-the-Scenes",
+            "color_primary": "#8B5CF6",
+            "color_secondary": "#FFB6C1",
+        },
+        # Book 19 - Celestial Bloom
+        {
+            "title": "Celestial Bloom: Stories of Rebirth and Renewal",
+            "author": "Areonia Jacobs",
+            "publisher": "Jacobs Brand / CelestiaGlow Publishing",
+            "description": "A garden of five transformative stories about rebirth and renewal. Tales of stars who forgot to shine, broken vases made beautiful, and phoenixes planting gardens with their ashes.",
+            "style": "Inspirational • Rebirth • Transformative Tales",
+            "color_primary": "#FF6B35",
+            "color_secondary": "#00CED1",
+        },
+        # Book 20 - The Goddess Within
+        {
+            "title": "The Goddess Within: Awakening the Celestial Feminine",
+            "author": "Areonia Jacobs",
+            "publisher": "Jacobs Brand / CelestiaGlow Publishing",
+            "description": "A powerful journey of awakening the divine feminine energy. For souls who have been taught to dim, this book guides you to reclaim every version of yourself with love.",
+            "style": "Feminine Spirituality • Empowerment • Divine Awakening",
+            "color_primary": "#FFB6C1",
+            "color_secondary": "#9370DB",
+        }
+    ]
+    
+    created_series = []
+    for series_data in book_series:
+        series = Series(**series_data)
+        doc = serialize_doc(series.model_dump())
+        await db.series.insert_one(doc)
+        created_series.append(series)
+    
+    # Book 16/17: The Celestial Circle Compendium Episodes (Scriptures as episodes)
+    book16_series_id = created_series[0].id
+    book16_episodes = [
+        {
+            "title": "The High Celestial Scriptures",
+            "episode_number": 1,
+            "season": 1,
+            "series_id": book16_series_id,
+            "format": "Narrated • Devotional",
+            "audience": "All ages",
+            "style": "Sacred • Meditative • Reflective",
+            "length": "~8 minutes",
+            "description": "Ten sacred verses from the High Celestial tradition, each with reflection, affirmation, and Glowwork practice.",
+            "scenes": [
+                {"id": str(uuid.uuid4()), "scene_number": 1, "title": "AURORA VERSE — ORIGIN",
+                 "visual": "A cosmic dawn breaking through infinite darkness. Golden light pulses like a heartbeat, forming the first patterns of creation.",
+                 "camera": "Slow, reverent zoom from darkness into light.",
+                 "dialogue": [
+                     {"character": "NARRATOR", "line_type": "narration", "text": "Creation is not a moment; it's a rhythm returning to itself. Your life participates in that rhythm every time you choose love over fear."},
+                     {"character": "NARRATOR", "line_type": "spoken", "text": "Affirmation: I am part of the eternal rhythm."},
+                     {"character": "NARRATOR", "line_type": "narration", "text": "Glowwork: Name one choice today that turns fear into gentleness."}
+                 ]},
+                {"id": str(uuid.uuid4()), "scene_number": 2, "title": "LUMINA VERSE — SHADOW & SHINE",
+                 "visual": "A figure standing between light and shadow, both sides beginning to merge and dance together.",
+                 "camera": "Split screen merging into unified composition.",
+                 "dialogue": [
+                     {"character": "NARRATOR", "line_type": "narration", "text": "Integration is devotion. What you welcome becomes wisdom."},
+                     {"character": "NARRATOR", "line_type": "spoken", "text": "Affirmation: I embrace all parts of myself."},
+                     {"character": "NARRATOR", "line_type": "narration", "text": "Glowwork: Write one sentence beginning: 'My shadow teaches me...'"}
+                 ]},
+                {"id": str(uuid.uuid4()), "scene_number": 3, "title": "THE ANKH-SIGIL — EVER-LIFE",
+                 "visual": "The glowing Ankh-Sigil floating in sacred space, pulsing with eternal energy. Roots below, infinite sky above.",
+                 "camera": "Majestic reveal of the sacred symbol.",
+                 "dialogue": [
+                     {"character": "NARRATOR", "line_type": "narration", "text": "Rest is not retreat; it is root."},
+                     {"character": "NARRATOR", "line_type": "spoken", "text": "Affirmation: My rest nourishes my becoming."},
+                     {"character": "NARRATOR", "line_type": "narration", "text": "Glowwork: Schedule a 10-minute 'no phone, soft gaze' oasis."}
+                 ]},
+                {"id": str(uuid.uuid4()), "scene_number": 4, "title": "THE COMPASSIONATE FLAME — DESCENT",
+                 "visual": "A flame descending from the heavens, warm and golden, touching the earth with gentle mercy.",
+                 "camera": "Following the flame's graceful descent.",
+                 "dialogue": [
+                     {"character": "NARRATOR", "line_type": "narration", "text": "Compassion is power braided with humility."},
+                     {"character": "NARRATOR", "line_type": "spoken", "text": "Affirmation: My kindness is my strength."},
+                     {"character": "NARRATOR", "line_type": "narration", "text": "Glowwork: Offer one sincere apology or one unasked kindness."}
+                 ]}
+            ]
+        },
+        {
+            "title": "The Celestial Circle Teachings",
+            "episode_number": 2,
+            "season": 1,
+            "series_id": book16_series_id,
+            "format": "Narrated • Devotional",
+            "audience": "All ages",
+            "style": "Sacred • Wisdom • Meditative",
+            "length": "~6 minutes",
+            "description": "Twelve short teachings from the Celestial Circle, each a gem of cosmic wisdom.",
+            "scenes": [
+                {"id": str(uuid.uuid4()), "scene_number": 1, "title": "TEACHINGS OF PEACE & EMOTION",
+                 "visual": "Gentle celestial beings embodying each teaching—Seren in still waters, Myra with crystalline tears.",
+                 "camera": "Soft transitions between each teaching visualization.",
+                 "dialogue": [
+                     {"character": "SEREN", "line_type": "spoken", "text": "Peace is posture, not place."},
+                     {"character": "MYRA", "line_type": "spoken", "text": "Tears are talent; they sculpt new space inside."},
+                     {"character": "VAEL", "line_type": "spoken", "text": "Detours are constellations you haven't named yet."},
+                     {"character": "OREN", "line_type": "spoken", "text": "Plant kindness where you fear scarcity."}
+                 ]},
+                {"id": str(uuid.uuid4()), "scene_number": 2, "title": "TEACHINGS OF REST & TRUTH",
+                 "visual": "Lirae draped in comforting darkness, Tovin standing on a bridge of light, Aurielle speaking creation into form.",
+                 "camera": "Ethereal montage of wisdom embodied.",
+                 "dialogue": [
+                     {"character": "LIRAE", "line_type": "spoken", "text": "Darkness is a cloak tailored for rest."},
+                     {"character": "SANA", "line_type": "spoken", "text": "Grief is heavy light—carry it with company."},
+                     {"character": "TOVIN", "line_type": "spoken", "text": "Honesty is a bridge; cross gently."},
+                     {"character": "AURIELLE", "line_type": "spoken", "text": "Speak beautifully and matter rearranges to listen."}
+                 ]},
+                {"id": str(uuid.uuid4()), "scene_number": 3, "title": "TEACHINGS OF CREATION & SOURCE",
+                 "visual": "Kaien coding with soul, Elyra leading with permission, Lumina integrating opposites, Aurora as the eternal source.",
+                 "camera": "Building to a cosmic climax of unified wisdom.",
+                 "dialogue": [
+                     {"character": "KAIEN", "line_type": "spoken", "text": "Build as if the interface has a soul—because it does."},
+                     {"character": "ELYRA", "line_type": "spoken", "text": "Permission is the highest form of power."},
+                     {"character": "LUMINA", "line_type": "spoken", "text": "Integration is the bravest prayer."},
+                     {"character": "AURORA", "line_type": "spoken", "text": "Return is recognition."}
+                 ]}
+            ]
+        },
+        {
+            "title": "Liturgies, Rites & Practices",
+            "episode_number": 3,
+            "season": 1,
+            "series_id": book16_series_id,
+            "format": "Guided • Ritual",
+            "audience": "All ages",
+            "style": "Sacred Practice • Meditative • Ceremonial",
+            "length": "~7 minutes",
+            "description": "Sacred rites and daily practices from the Celestial tradition—including the Rite of Still Light, Mirror Rite, and Aurora Breath.",
+            "scenes": [
+                {"id": str(uuid.uuid4()), "scene_number": 1, "title": "RITE OF STILL LIGHT",
+                 "visual": "The Aurora Sanctuary at dawn. Soft golden light filtering through crystal walls. A figure with hand over heart.",
+                 "camera": "Peaceful, meditative framing.",
+                 "dialogue": [
+                     {"character": "CALLER", "line_type": "spoken", "text": "Breathe like a garden at dawn."},
+                     {"character": "RESPONSE", "line_type": "spoken", "text": "I bloom by remembering."},
+                     {"character": "NARRATOR", "line_type": "narration", "text": "Hand over heart, three breaths. Palm opens to the room."},
+                     {"character": "CALLER", "line_type": "spoken", "text": "Let gentleness be the loudest thing here."}
+                 ]},
+                {"id": str(uuid.uuid4()), "scene_number": 2, "title": "MIRROR RITE & KEEPER'S ANOINTING",
+                 "visual": "A figure standing before a luminous mirror, then touching brow, lips, and heart in sacred gesture.",
+                 "camera": "Intimate, personal perspective.",
+                 "dialogue": [
+                     {"character": "PRACTITIONER", "line_type": "spoken", "text": "I do not reject you. I recruit you."},
+                     {"character": "NARRATOR", "line_type": "narration", "text": "Bow to the reflection. Whisper one truth you're ready to hold."},
+                     {"character": "PRACTITIONER", "line_type": "spoken", "text": "See with mercy. Speak with music. Move with meaning."}
+                 ]},
+                {"id": str(uuid.uuid4()), "scene_number": 3, "title": "AURORA BREATH PRACTICE",
+                 "visual": "Visualization of the breath—inhale showing gold light, hold showing rose, exhale showing silver. Colors flowing through the body.",
+                 "camera": "Abstract visualization of breath as color.",
+                 "dialogue": [
+                     {"character": "NARRATOR", "line_type": "narration", "text": "Aurora Breath: Inhale 4 counts, see gold. Hold 4 counts, see rose. Exhale 4 counts, see silver."},
+                     {"character": "NARRATOR", "line_type": "narration", "text": "Repeat six cycles. Feel the colors harmonize within you."}
+                 ]}
+            ]
+        }
+    ]
+    
+    # Book 18: The Celestial Crew Diaries Episodes (5 Entries)
+    book18_series_id = created_series[1].id
+    book18_episodes = [
+        {
+            "title": "Entry One: The First Stream",
+            "episode_number": 1,
+            "season": 1,
+            "series_id": book18_series_id,
+            "format": "Narrated • Personal",
+            "audience": "All ages",
+            "style": "Intimate • Inspirational • Behind-the-Scenes",
+            "length": "~4 minutes",
+            "description": "The first diary entry recalls the moment CelestiaGlow went live—the air like static and prayer mixed together.",
+            "scenes": [
+                {"id": str(uuid.uuid4()), "scene_number": 1, "title": "THE FIRST STREAM",
+                 "visual": "A small studio, screens glowing with anticipation. The air seems to shimmer with potential. A hand hovers over the 'Go Live' button.",
+                 "camera": "Intimate, documentary-style footage.",
+                 "dialogue": [
+                     {"character": "NARRATOR", "line_type": "narration", "text": "I remember the way the air felt—like static and prayer mixed together. That was the first time CelestiaGlow went live."},
+                     {"character": "NARRATOR", "line_type": "narration", "text": "We didn't have a stage, but we had faith. And when the first viewer commented, 'I feel this,' we knew something eternal had begun."},
+                     {"character": "NARRATOR", "line_type": "spoken", "text": "Reflection: You don't wait for the perfect stage; you make one."},
+                     {"character": "NARRATOR", "line_type": "spoken", "text": "Affirmation: My glow doesn't need permission to be seen."}
+                 ]}
+            ]
+        },
+        {
+            "title": "Entry Two: Studio Lights & Soul Talk",
+            "episode_number": 2,
+            "season": 1,
+            "series_id": book18_series_id,
+            "format": "Narrated • Personal",
+            "audience": "All ages",
+            "style": "Intimate • Creative • Soulful",
+            "length": "~4 minutes",
+            "description": "Behind the scenes in the creative space—where laughter, tears, and prayer blend into art.",
+            "scenes": [
+                {"id": str(uuid.uuid4()), "scene_number": 1, "title": "STUDIO MOMENTS",
+                 "visual": "A creative studio space filled with warm light. People laughing, someone wiping tears, hands joined in prayer.",
+                 "camera": "Candid moments captured organically.",
+                 "dialogue": [
+                     {"character": "NARRATOR", "line_type": "narration", "text": "Someone laughed—someone cried—someone prayed. It didn't matter who. Because in that room, we weren't just creating; we were remembering."},
+                     {"character": "NARRATOR", "line_type": "narration", "text": "We painted our purpose in pixels, in rhythm, in light."},
+                     {"character": "NARRATOR", "line_type": "spoken", "text": "Reflection: Purpose is a sound before it's a sentence."},
+                     {"character": "NARRATOR", "line_type": "spoken", "text": "Affirmation: When my spirit moves, creation follows."}
+                 ]}
+            ]
+        },
+        {
+            "title": "Entry Three: The Glow Behind the Lens",
+            "episode_number": 3,
+            "season": 1,
+            "series_id": book18_series_id,
+            "format": "Narrated • Personal",
+            "audience": "All ages",
+            "style": "Intimate • Authentic • Supportive",
+            "length": "~4 minutes",
+            "description": "The unseen energy that powers every project—lifting each other up before the cameras roll.",
+            "scenes": [
+                {"id": str(uuid.uuid4()), "scene_number": 1, "title": "BEHIND THE LENS",
+                 "visual": "The crew behind cameras, sharing smiles and encouragement. Art being created as prayer. Laughter healing the room.",
+                 "camera": "Documentary-style with intimate close-ups.",
+                 "dialogue": [
+                     {"character": "NARRATOR", "line_type": "narration", "text": "The true Celestial Crew energy isn't what people see on screen. It's the unseen—the way we lift each other."},
+                     {"character": "NARRATOR", "line_type": "narration", "text": "Every project is a prayer disguised as art. And laughter heals the room before the work begins again."},
+                     {"character": "NARRATOR", "line_type": "spoken", "text": "Reflection: Energy doesn't vanish; it vibrates forward."},
+                     {"character": "NARRATOR", "line_type": "spoken", "text": "Affirmation: What I create in light stays alive in others."}
+                 ]}
+            ]
+        },
+        {
+            "title": "Entry Four: The Family Meeting",
+            "episode_number": 4,
+            "season": 1,
+            "series_id": book18_series_id,
+            "format": "Narrated • Personal",
+            "audience": "All ages",
+            "style": "Family • Legacy • Mission",
+            "length": "~4 minutes",
+            "description": "When business becomes ministry—conversations about growth, creation, and keeping the light pure.",
+            "scenes": [
+                {"id": str(uuid.uuid4()), "scene_number": 1, "title": "FAMILY MINISTRY",
+                 "visual": "A family gathered around a table, discussing dreams and plans. Notes and vision boards visible. Warm, purposeful energy.",
+                 "camera": "Warm family documentary style.",
+                 "dialogue": [
+                     {"character": "NARRATOR", "line_type": "narration", "text": "We spoke about growth, about creation, about keeping the light pure."},
+                     {"character": "NARRATOR", "line_type": "narration", "text": "CelestiaGlow. Teddy's Helping Hands. The Tre & Kobe Show. It wasn't business; it was ministry."},
+                     {"character": "NARRATOR", "line_type": "spoken", "text": "Reflection: Legacy begins when intention becomes action."},
+                     {"character": "NARRATOR", "line_type": "spoken", "text": "Affirmation: Our family is a constellation; every name a star."}
+                 ]}
+            ]
+        },
+        {
+            "title": "Entry Five: Behind the Glow",
+            "episode_number": 5,
+            "season": 1,
+            "series_id": book18_series_id,
+            "format": "Narrated • Personal",
+            "audience": "All ages",
+            "style": "Triumphant • Resilient • Visionary",
+            "length": "~4 minutes",
+            "description": "The final entry—proof that we can rise, rebuild, and radiate through anything.",
+            "scenes": [
+                {"id": str(uuid.uuid4()), "scene_number": 1, "title": "RISING THROUGH",
+                 "visual": "Montage of sleepless nights, breakthrough moments, laughter-filled idea sessions, and quiet moments of watching the sky.",
+                 "camera": "Cinematic montage building to triumph.",
+                 "dialogue": [
+                     {"character": "NARRATOR", "line_type": "narration", "text": "There's a kind of magic that happens when the world tells you 'no,' and you glow anyway."},
+                     {"character": "NARRATOR", "line_type": "narration", "text": "So here's to the sleepless nights, the ideas that made us laugh out loud, and the moments when we didn't think anyone was watching but heaven was."},
+                     {"character": "NARRATOR", "line_type": "spoken", "text": "Reflection: Vision isn't what you see; it's what you refuse to let die."},
+                     {"character": "NARRATOR", "line_type": "spoken", "text": "Affirmation: I am the light behind the brand."}
+                 ]}
+            ]
+        }
+    ]
+    
+    # Book 19: Celestial Bloom Episodes (5 Stories)
+    book19_series_id = created_series[2].id
+    book19_episodes = [
+        {
+            "title": "Story One: The Wilted Star",
+            "episode_number": 1,
+            "season": 1,
+            "series_id": book19_series_id,
+            "format": "Animated • Narrated",
+            "audience": "All ages",
+            "style": "Parable • Transformative • Gentle",
+            "length": "~4 minutes",
+            "description": "A star who forgot how to shine learns that rebirth is not about being brighter—it's about being real.",
+            "scenes": [
+                {"id": str(uuid.uuid4()), "scene_number": 1, "title": "THE DIMMING STAR",
+                 "visual": "A small star in a crowded sky, its light growing fainter each night. The moon watches with gentle concern.",
+                 "camera": "Soft, melancholic but hopeful atmosphere.",
+                 "dialogue": [
+                     {"character": "NARRATOR", "line_type": "narration", "text": "Once there was a star who forgot how to shine. Every night, it dimmed a little more, afraid that the sky had grown too crowded for its light."},
+                     {"character": "MOON", "line_type": "spoken", "text": "You are not fading; you are resting."},
+                     {"character": "NARRATOR", "line_type": "narration", "text": "And so the star slept. When it awoke, its glow had changed—softer, warmer, reaching deeper into the night."},
+                     {"character": "NARRATOR", "line_type": "spoken", "text": "It realized rebirth was not about being brighter; it was about being real."}
+                 ]},
+                {"id": str(uuid.uuid4()), "scene_number": 2, "title": "REFLECTION",
+                 "visual": "The transformed star now glowing with authentic warmth, its light reaching sleeping children below.",
+                 "camera": "Uplifting transformation reveal.",
+                 "dialogue": [
+                     {"character": "NARRATOR", "line_type": "spoken", "text": "Reflection: Rest is a sacred stage of growth."},
+                     {"character": "NARRATOR", "line_type": "spoken", "text": "Affirmation: I am not behind; I am becoming."}
+                 ]}
+            ]
+        },
+        {
+            "title": "Story Two: The Broken Vase",
+            "episode_number": 2,
+            "season": 1,
+            "series_id": book19_series_id,
+            "format": "Animated • Narrated",
+            "audience": "All ages",
+            "style": "Parable • Healing • Beautiful Imperfection",
+            "length": "~4 minutes",
+            "description": "A healer's broken vase becomes more beautiful when filled with aurora resin—teaching that wholeness includes our scars.",
+            "scenes": [
+                {"id": str(uuid.uuid4()), "scene_number": 1, "title": "THE SHATTERED BEAUTY",
+                 "visual": "A celestial courtyard. A beautiful vase falls and shatters into twelve pieces, each catching light like mirrors.",
+                 "camera": "Slow-motion shatter, then loving reconstruction.",
+                 "dialogue": [
+                     {"character": "NARRATOR", "line_type": "narration", "text": "In a quiet Celestial courtyard, a healer dropped her favorite vase. It shattered into twelve pieces—each one catching light like tiny mirrors."},
+                     {"character": "NARRATOR", "line_type": "narration", "text": "Instead of weeping, she gathered the fragments and filled the cracks with aurora resin—glowing gold, lavender, and silver."},
+                     {"character": "NARRATOR", "line_type": "narration", "text": "When she was done, the vase shimmered brighter than before. Visitors came from every realm to see it."}
+                 ]},
+                {"id": str(uuid.uuid4()), "scene_number": 2, "title": "REFLECTION",
+                 "visual": "The glowing reconstructed vase, more beautiful for having been broken.",
+                 "camera": "Reverent close-up on the healed cracks.",
+                 "dialogue": [
+                     {"character": "NARRATOR", "line_type": "spoken", "text": "Reflection: Wholeness is not the absence of scars; it's the presence of grace."},
+                     {"character": "NARRATOR", "line_type": "spoken", "text": "Affirmation: My healing is beautiful to behold."}
+                 ]}
+            ]
+        },
+        {
+            "title": "Story Three: The Tree Who Remembered Rain",
+            "episode_number": 3,
+            "season": 1,
+            "series_id": book19_series_id,
+            "format": "Animated • Narrated",
+            "audience": "All ages",
+            "style": "Parable • Hope • Perseverance",
+            "length": "~4 minutes",
+            "description": "A lone tree in the desert refuses to give up, its roots singing ancient songs of rain until the first drop finally falls.",
+            "scenes": [
+                {"id": str(uuid.uuid4()), "scene_number": 1, "title": "THE FAITHFUL TREE",
+                 "visual": "A lone tree in a vast desert, leaves turned to dust. But beneath the soil, roots pulse with memory and song.",
+                 "camera": "Split view—barren above, alive below.",
+                 "dialogue": [
+                     {"character": "NARRATOR", "line_type": "narration", "text": "A lone tree stood in a desert, its leaves turned to dust. But beneath the soil, its roots whispered ancient songs of rain."},
+                     {"character": "NARRATOR", "line_type": "narration", "text": "It refused to give up. When the first drop finally fell, the tree bloomed overnight—pink blossoms curling like laughter."},
+                     {"character": "NARRATOR", "line_type": "narration", "text": "Travelers named it The Tree of Remembering."}
+                 ]},
+                {"id": str(uuid.uuid4()), "scene_number": 2, "title": "REFLECTION",
+                 "visual": "The tree in full bloom under gentle rain, travelers gathering beneath its branches.",
+                 "camera": "Triumphant wide shot of transformation.",
+                 "dialogue": [
+                     {"character": "NARRATOR", "line_type": "spoken", "text": "Reflection: Faith is memory that refuses to forget the promise."},
+                     {"character": "NARRATOR", "line_type": "spoken", "text": "Affirmation: I am nourished by hope, not circumstance."}
+                 ]}
+            ]
+        },
+        {
+            "title": "Story Four: The Phoenix and the Garden",
+            "episode_number": 4,
+            "season": 1,
+            "series_id": book19_series_id,
+            "format": "Animated • Narrated",
+            "audience": "All ages",
+            "style": "Parable • Sacrifice • New Life",
+            "length": "~4 minutes",
+            "description": "A tired Phoenix discovers that her ashes, when shared, become someone else's garden.",
+            "scenes": [
+                {"id": str(uuid.uuid4()), "scene_number": 1, "title": "ASHES TO GARDENS",
+                 "visual": "A Phoenix with dulled wings descending into a barren valley. From her ashes, flowers begin to grow with petals of firelight.",
+                 "camera": "Majestic descent, then magical transformation.",
+                 "dialogue": [
+                     {"character": "NARRATOR", "line_type": "narration", "text": "A Phoenix descended into a barren valley, its wings dulled by countless lifetimes. It thought its fire was gone."},
+                     {"character": "VALLEY", "line_type": "spoken", "text": "Lay your ashes here."},
+                     {"character": "NARRATOR", "line_type": "narration", "text": "And from those ashes, flowers began to grow—petals shimmering with firelight. The Phoenix realized: it had never lost its flame; it had shared it."}
+                 ]},
+                {"id": str(uuid.uuid4()), "scene_number": 2, "title": "REFLECTION",
+                 "visual": "A garden of fire-flowers blooming where the Phoenix rested, new life emerging from ending.",
+                 "camera": "Beautiful field of glowing flowers.",
+                 "dialogue": [
+                     {"character": "NARRATOR", "line_type": "spoken", "text": "Reflection: What you release becomes someone else's renewal."},
+                     {"character": "NARRATOR", "line_type": "spoken", "text": "Affirmation: My endings plant tomorrow's gardens."}
+                 ]}
+            ]
+        },
+        {
+            "title": "Story Five: Aurora's Mirror",
+            "episode_number": 5,
+            "season": 1,
+            "series_id": book19_series_id,
+            "format": "Animated • Narrated",
+            "audience": "All ages",
+            "style": "Divine • Integration • Cosmic",
+            "length": "~4 minutes",
+            "description": "Aurora herself gazes into the pool of memory and accepts every version of herself—and in that acceptance, new stars are born.",
+            "scenes": [
+                {"id": str(uuid.uuid4()), "scene_number": 1, "title": "THE DIVINE MIRROR",
+                 "visual": "Aurora, the High Celestial Goddess, gazing into a pool of still water. In it, she sees every version of herself—the kind, the wounded, the strong, the silent.",
+                 "camera": "Ethereal, sacred atmosphere.",
+                 "dialogue": [
+                     {"character": "NARRATOR", "line_type": "narration", "text": "One evening, the High Celestial Goddess herself gazed into a pool of still water."},
+                     {"character": "NARRATOR", "line_type": "narration", "text": "In it, she saw every version of herself—the kind, the wounded, the strong, the silent. Each asked: 'Will you finally forgive us for surviving?'"},
+                     {"character": "AURORA", "line_type": "spoken", "text": "I am not one. I am all. And all of me is welcome home."},
+                     {"character": "NARRATOR", "line_type": "narration", "text": "Tears became diamonds. Silence became song. And thousands of new lights appeared in the sky."}
+                 ]},
+                {"id": str(uuid.uuid4()), "scene_number": 2, "title": "REFLECTION",
+                 "visual": "New stars appearing across the cosmos as Aurora smiles with complete self-acceptance.",
+                 "camera": "Cosmic finale with new constellations forming.",
+                 "dialogue": [
+                     {"character": "NARRATOR", "line_type": "spoken", "text": "Reflection: The divine does not divide itself; it integrates."},
+                     {"character": "NARRATOR", "line_type": "spoken", "text": "Affirmation: I am all my phases, blooming at once."}
+                 ]}
+            ]
+        }
+    ]
+    
+    # Book 20: The Goddess Within Episodes (4 Parts)
+    book20_series_id = created_series[3].id
+    book20_episodes = [
+        {
+            "title": "Part I: The Call",
+            "episode_number": 1,
+            "season": 1,
+            "series_id": book20_series_id,
+            "format": "Narrated • Empowerment",
+            "audience": "Teen/Adult",
+            "style": "Feminine Spirituality • Awakening • Powerful",
+            "length": "~5 minutes",
+            "description": "The Goddess hears the call in her dreams—the hum of creation that turns out to be her own heartbeat.",
+            "scenes": [
+                {"id": str(uuid.uuid4()), "scene_number": 1, "title": "THE AWAKENING CALL",
+                 "visual": "A woman in dream-state, surrounded by swirling cosmic energy. A low hum vibrates through everything—like heartbeat and thunderstorm combined.",
+                 "camera": "Dreamlike, powerful feminine imagery.",
+                 "dialogue": [
+                     {"character": "NARRATOR", "line_type": "narration", "text": "She heard it in her dreams first—the low hum of creation itself. It sounded like a heartbeat and a thunderstorm all at once."},
+                     {"character": "NARRATOR", "line_type": "narration", "text": "When she opened her eyes, she realized the sound was her own pulse."},
+                     {"character": "NARRATOR", "line_type": "spoken", "text": "Reflection: Awakening begins with listening."},
+                     {"character": "NARRATOR", "line_type": "spoken", "text": "Affirmation: My heart is the first altar."}
+                 ]}
+            ]
+        },
+        {
+            "title": "Part II: The Unveiling",
+            "episode_number": 2,
+            "season": 1,
+            "series_id": book20_series_id,
+            "format": "Narrated • Empowerment",
+            "audience": "Teen/Adult",
+            "style": "Healing • Self-Acceptance • Liberation",
+            "length": "~5 minutes",
+            "description": "The Goddess looks into the mirror of memory and forgives every version of herself—removing the cloak of shame to stand in truth.",
+            "scenes": [
+                {"id": str(uuid.uuid4()), "scene_number": 1, "title": "THE MIRROR OF MEMORY",
+                 "visual": "A luminous mirror showing every version of the Goddess—healer, fighter, lover, teacher, shadow, light. Each asking for forgiveness.",
+                 "camera": "Multiple reflections converging into one.",
+                 "dialogue": [
+                     {"character": "NARRATOR", "line_type": "narration", "text": "The Goddess looked into the mirror of memory and saw every version of herself—the healer, the fighter, the lover, the teacher, the shadow, the light."},
+                     {"character": "VERSIONS", "line_type": "spoken", "text": "Will you finally forgive us for surviving?"},
+                     {"character": "NARRATOR", "line_type": "narration", "text": "Tears became diamonds. Silence became song. She removed the cloak of shame and stood bare in her truth."},
+                     {"character": "NARRATOR", "line_type": "spoken", "text": "Reflection: Healing is not hiding. Affirmation: I reclaim every version of me with love."}
+                 ]}
+            ]
+        },
+        {
+            "title": "Part III: The Rebirth",
+            "episode_number": 3,
+            "season": 1,
+            "series_id": book20_series_id,
+            "format": "Narrated • Empowerment",
+            "audience": "Teen/Adult",
+            "style": "Transformation • Triumphant • Phoenix Rising",
+            "length": "~5 minutes",
+            "description": "She walks through fire and does not burn. Every scar becomes a constellation. Every lesson becomes a lantern.",
+            "scenes": [
+                {"id": str(uuid.uuid4()), "scene_number": 1, "title": "THROUGH THE FIRE",
+                 "visual": "The Goddess walking through flames, not burning but leaving gardens of gold in her wake. Scars glowing like constellations on her skin.",
+                 "camera": "Powerful, triumphant transformation sequence.",
+                 "dialogue": [
+                     {"character": "NARRATOR", "line_type": "narration", "text": "She walked through the fire and did not burn. Instead, her steps left gardens of gold in their wake."},
+                     {"character": "NARRATOR", "line_type": "narration", "text": "Every lesson that once hurt now glowed like a lantern. Every scar was a new constellation on her skin."},
+                     {"character": "NARRATOR", "line_type": "spoken", "text": "Reflection: Transformation is an act of remembrance."},
+                     {"character": "NARRATOR", "line_type": "spoken", "text": "Affirmation: I am born of light and laughter after the storm."}
+                 ]}
+            ]
+        },
+        {
+            "title": "Part IV: The Union",
+            "episode_number": 4,
+            "season": 1,
+            "series_id": book20_series_id,
+            "format": "Narrated • Empowerment",
+            "audience": "Teen/Adult",
+            "style": "Divine Balance • Completion • Cosmic Unity",
+            "length": "~5 minutes",
+            "description": "The Goddess learns she was never meant to choose between power and peace. She is both—the balance the world was praying for.",
+            "scenes": [
+                {"id": str(uuid.uuid4()), "scene_number": 1, "title": "THE DIVINE BALANCE",
+                 "visual": "The Goddess standing at the center of all things—power and peace unified within her. Her hand over her heart, the world answering back.",
+                 "camera": "Majestic, balanced composition of divine feminine.",
+                 "dialogue": [
+                     {"character": "NARRATOR", "line_type": "narration", "text": "In the end, the Goddess learned she was never meant to choose between power and peace. She was both."},
+                     {"character": "NARRATOR", "line_type": "narration", "text": "Her divinity was never a crown to wear but a frequency to embody. She placed her hand over her heart and felt the world answer back."},
+                     {"character": "NARRATOR", "line_type": "spoken", "text": "Reflection: The divine feminine does not compete with the masculine; she completes the universe."},
+                     {"character": "NARRATOR", "line_type": "spoken", "text": "Affirmation: I am the balance the world was praying for."}
+                 ]}
+            ]
+        }
+    ]
+    
+    # Insert all episodes
+    for ep_data in book16_episodes:
+        ep = Episode(**ep_data)
+        await db.episodes.insert_one(serialize_doc(ep.model_dump()))
+    
+    for ep_data in book18_episodes:
+        ep = Episode(**ep_data)
+        await db.episodes.insert_one(serialize_doc(ep.model_dump()))
+    
+    for ep_data in book19_episodes:
+        ep = Episode(**ep_data)
+        await db.episodes.insert_one(serialize_doc(ep.model_dump()))
+    
+    for ep_data in book20_episodes:
+        ep = Episode(**ep_data)
+        await db.episodes.insert_one(serialize_doc(ep.model_dump()))
+    
+    total_episodes = len(book16_episodes) + len(book18_episodes) + len(book19_episodes) + len(book20_episodes)
+    
+    return {
+        "message": "Books 16-20 seeded successfully as animated series",
+        "series_created": len(created_series),
+        "episodes_created": total_episodes,
+        "series": [{"id": s.id, "title": s.title} for s in created_series],
+        "breakdown": {
+            "Book 16/17 - The Celestial Circle Compendium": len(book16_episodes),
+            "Book 18 - The Celestial Crew Diaries": len(book18_episodes),
+            "Book 19 - Celestial Bloom": len(book19_episodes),
+            "Book 20 - The Goddess Within": len(book20_episodes)
+        }
+    }
+
 # Include the router in the main app
 app.include_router(api_router)
 

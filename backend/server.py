@@ -205,6 +205,143 @@ async def delete_character(character_id: str):
         raise HTTPException(status_code=404, detail="Character not found")
     return {"message": "Character deleted successfully"}
 
+# ==================== EXPORT/DOWNLOAD ROUTES ====================
+
+@api_router.get("/episodes/{episode_id}/export/json")
+async def export_episode_json(episode_id: str):
+    """Export episode as JSON file"""
+    episode = await db.episodes.find_one({"id": episode_id}, {"_id": 0})
+    if not episode:
+        raise HTTPException(status_code=404, detail="Episode not found")
+    
+    json_content = json.dumps(episode, indent=2, default=str)
+    filename = f"S{episode['season']}E{episode['episode_number']}_{episode['title'].replace(' ', '_')}.json"
+    
+    return StreamingResponse(
+        io.BytesIO(json_content.encode()),
+        media_type="application/json",
+        headers={"Content-Disposition": f"attachment; filename={filename}"}
+    )
+
+@api_router.get("/episodes/{episode_id}/export/script")
+async def export_episode_script(episode_id: str):
+    """Export episode as plain text script"""
+    episode = await db.episodes.find_one({"id": episode_id}, {"_id": 0})
+    if not episode:
+        raise HTTPException(status_code=404, detail="Episode not found")
+    
+    # Build script text
+    lines = []
+    lines.append(f"{'='*60}")
+    lines.append(f"CELESTIALG & LIL PANTS")
+    lines.append(f"EPISODE {episode['episode_number']} — \"{episode['title'].upper()}\"")
+    lines.append(f"{'='*60}")
+    lines.append(f"")
+    lines.append(f"Format: {episode['format']}")
+    lines.append(f"Audience: {episode['audience']}")
+    lines.append(f"Style: {episode['style']}")
+    lines.append(f"Length: {episode['length']}")
+    lines.append(f"")
+    lines.append(f"DESCRIPTION:")
+    lines.append(f"{episode['description']}")
+    lines.append(f"")
+    lines.append(f"{'='*60}")
+    lines.append(f"SCENES")
+    lines.append(f"{'='*60}")
+    
+    for scene in episode.get('scenes', []):
+        lines.append(f"")
+        lines.append(f"--- SCENE {scene['scene_number']}: {scene['title']} ---")
+        lines.append(f"")
+        lines.append(f"VISUAL: {scene['visual']}")
+        lines.append(f"CAMERA: {scene['camera']}")
+        lines.append(f"")
+        
+        for dialogue in scene.get('dialogue', []):
+            line_type = f" ({dialogue['line_type']})" if dialogue['line_type'] != 'spoken' else ""
+            lines.append(f"{dialogue['character']}{line_type}:")
+            for text_line in dialogue['text'].split('\n'):
+                lines.append(f"    {text_line}")
+            lines.append(f"")
+    
+    lines.append(f"{'='*60}")
+    lines.append(f"END OF EPISODE {episode['episode_number']}")
+    lines.append(f"{'='*60}")
+    lines.append(f"")
+    lines.append(f"CELESTIALG & LIL PANTS")
+    lines.append(f"All ages. All light. All love.")
+    
+    script_content = '\n'.join(lines)
+    filename = f"S{episode['season']}E{episode['episode_number']}_{episode['title'].replace(' ', '_')}_Script.txt"
+    
+    return StreamingResponse(
+        io.BytesIO(script_content.encode()),
+        media_type="text/plain",
+        headers={"Content-Disposition": f"attachment; filename={filename}"}
+    )
+
+@api_router.get("/episodes/{episode_id}/export/youtube")
+async def export_youtube_description(episode_id: str):
+    """Export YouTube-ready description with timestamps"""
+    episode = await db.episodes.find_one({"id": episode_id}, {"_id": 0})
+    if not episode:
+        raise HTTPException(status_code=404, detail="Episode not found")
+    
+    lines = []
+    lines.append(f"🌟 CelestialG & Lil Pants | S{episode['season']}E{episode['episode_number']}: {episode['title']}")
+    lines.append(f"")
+    lines.append(f"{episode['description']}")
+    lines.append(f"")
+    lines.append(f"━━━━━━━━━━━━━━━━━━━━━━")
+    lines.append(f"✨ TIMESTAMPS")
+    lines.append(f"━━━━━━━━━━━━━━━━━━━━━━")
+    
+    # Calculate approximate timestamps (30 seconds per scene average)
+    time_offset = 0
+    for scene in episode.get('scenes', []):
+        minutes = time_offset // 60
+        seconds = time_offset % 60
+        lines.append(f"{minutes}:{seconds:02d} - {scene['title']}")
+        time_offset += 30  # 30 seconds per scene
+    
+    lines.append(f"")
+    lines.append(f"━━━━━━━━━━━━━━━━━━━━━━")
+    lines.append(f"🎨 ABOUT THE SERIES")
+    lines.append(f"━━━━━━━━━━━━━━━━━━━━━━")
+    lines.append(f"A cosmic animated musical series celebrating Afro-Indigenous culture,")
+    lines.append(f"family, creativity, and love through freestyle rap and painterly visuals.")
+    lines.append(f"")
+    lines.append(f"🏷️ TAGS")
+    lines.append(f"#CelestialG #LilPants #AnimatedSeries #AfroIndigenous #LofiHipHop #FamilyFriendly #Animation #Rap")
+    lines.append(f"")
+    lines.append(f"━━━━━━━━━━━━━━━━━━━━━━")
+    lines.append(f"All ages. All light. All love. ✨")
+    
+    return {"youtube_description": '\n'.join(lines), "title": f"CelestialG & Lil Pants | S{episode['season']}E{episode['episode_number']}: {episode['title']}"}
+
+@api_router.get("/episodes/{episode_id}/export/social")
+async def export_social_media(episode_id: str):
+    """Export social media ready content"""
+    episode = await db.episodes.find_one({"id": episode_id}, {"_id": 0})
+    if not episode:
+        raise HTTPException(status_code=404, detail="Episode not found")
+    
+    # Twitter/X post
+    twitter = f"🌟 NEW EPISODE! CelestialG & Lil Pants S{episode['season']}E{episode['episode_number']}: \"{episode['title']}\" ✨\n\n{episode['description'][:100]}...\n\n#Animation #AfroIndigenous #LofiHipHop"
+    
+    # Instagram caption
+    instagram = f"✨ EPISODE {episode['episode_number']}: {episode['title'].upper()} ✨\n\n{episode['description']}\n\n🎨 Style: {episode['style']}\n⏱️ Length: {episode['length']}\n\nAll ages. All light. All love. 🌟\n\n#CelestialGandLilPants #AnimatedSeries #AfroIndigenous #FamilyAnimation #LofiBeats #IndigenousArt #BlackAnimation #CosmicVibes"
+    
+    # TikTok caption
+    tiktok = f"CelestialG & Lil Pants Ep {episode['episode_number']} 🌟 {episode['title']} #animation #afroindigenous #lofi #familyfriendly"
+    
+    return {
+        "twitter": twitter,
+        "instagram": instagram,
+        "tiktok": tiktok,
+        "hashtags": ["CelestialGandLilPants", "AnimatedSeries", "AfroIndigenous", "LofiHipHop", "FamilyAnimation", "IndigenousArt", "CosmicVibes"]
+    }
+
 # ==================== SEED DATA ROUTE ====================
 
 @api_router.post("/seed")

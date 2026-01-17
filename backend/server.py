@@ -188,7 +188,7 @@ async def get_character(character_id: str):
         raise HTTPException(status_code=404, detail="Character not found")
     return deserialize_doc(character)
 
-@api_router.post("/characters", response_model=Character)
+@api_router.post("/characters", response_model=Character, status_code=201)
 async def create_character(input: CharacterCreate):
     character = Character(**input.model_dump())
     doc = serialize_doc(character.model_dump())

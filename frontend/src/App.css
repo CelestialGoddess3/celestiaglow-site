@@ -444,23 +444,24 @@ body {
   margin: 0 auto;
   border-radius: 50%;
   overflow: hidden;
+  border: 3px solid rgba(255, 255, 255, 0.1);
 }
 
 .character-portrait {
+  position: absolute;
+  top: 0;
   width: 360px;
-  height: 180px;
+  height: auto;
   object-fit: cover;
-  object-position: top;
-  border-radius: 0;
 }
 
 .celestialg-portrait {
-  object-position: left top;
+  left: 0;
 }
 
 .lilpants-portrait {
-  object-position: right top;
-  margin-left: -180px;
+  right: 0;
+  left: auto;
 }
 
 .character-glow {

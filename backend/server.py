@@ -147,7 +147,7 @@ async def get_episode(episode_id: str):
         raise HTTPException(status_code=404, detail="Episode not found")
     return deserialize_doc(episode)
 
-@api_router.post("/episodes", response_model=Episode)
+@api_router.post("/episodes", response_model=Episode, status_code=201)
 async def create_episode(input: EpisodeCreate):
     episode = Episode(**input.model_dump())
     doc = serialize_doc(episode.model_dump())

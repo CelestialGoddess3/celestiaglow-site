@@ -1044,6 +1044,104 @@ const EpisodeDetailPage = () => {
         </div>
       </div>
 
+      {/* Image Gallery Section */}
+      <div className="max-w-6xl mx-auto px-4 pb-12">
+        <div className="image-gallery-section">
+          <div className="gallery-header">
+            <h3>
+              <Image className="w-6 h-6 text-purple-400" />
+              Episode Artwork ({episodeImages.length} images)
+            </h3>
+            <div className="gallery-actions">
+              {generatingImages ? (
+                <div className="generating-status">
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                  Generating Scene {generatingScene}...
+                </div>
+              ) : (
+                <button 
+                  onClick={generateAllImages} 
+                  className="generate-btn"
+                  disabled={generatingImages}
+                  data-testid="generate-all-btn"
+                >
+                  <Sparkles className="w-4 h-4" /> Generate All Visuals
+                </button>
+              )}
+            </div>
+          </div>
+
+          {episodeImages.length > 0 ? (
+            <div className="gallery-grid">
+              {episodeImages.map((img, i) => (
+                <div 
+                  key={img.id} 
+                  className="gallery-item"
+                  onClick={() => setLightboxImage(img)}
+                >
+                  <img 
+                    src={`data:image/png;base64,${img.image_base64}`} 
+                    alt={`Scene artwork ${i + 1}`}
+                  />
+                  <div className="gallery-item-overlay">
+                    <span>{img.image_type}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="gallery-empty">
+              <Grid3X3 className="w-16 h-16" />
+              <h4 className="text-white mt-4">No artwork generated yet</h4>
+              <p className="mt-2">Click "Generate All Visuals" to create AI artwork for each scene</p>
+            </div>
+          )}
+
+          {/* Per-scene generation */}
+          {episode.scenes && episodeImages.length > 0 && (
+            <div className="mt-6 pt-6 border-t border-white/10">
+              <h4 className="text-sm text-gray-400 mb-3">Generate for specific scenes:</h4>
+              <div className="flex flex-wrap gap-2">
+                {episode.scenes.map(scene => {
+                  const sceneImgCount = getSceneImages(scene.id).length;
+                  return (
+                    <button
+                      key={scene.id}
+                      onClick={() => generateSceneImages(scene.id, scene.scene_number)}
+                      disabled={generatingImages}
+                      className="px-3 py-1.5 text-xs bg-white/5 border border-white/10 rounded hover:border-purple-500 transition disabled:opacity-50"
+                    >
+                      Scene {scene.scene_number} ({sceneImgCount})
+                      {generatingScene === scene.scene_number && (
+                        <Loader2 className="w-3 h-3 ml-1 inline animate-spin" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Lightbox */}
+      {lightboxImage && (
+        <div className="lightbox-overlay" onClick={() => setLightboxImage(null)}>
+          <div className="lightbox-content" onClick={e => e.stopPropagation()}>
+            <button className="lightbox-close" onClick={() => setLightboxImage(null)}>
+              <X className="w-6 h-6" />
+            </button>
+            <img 
+              src={`data:image/png;base64,${lightboxImage.image_base64}`} 
+              alt="Artwork"
+            />
+            <div className="lightbox-info">
+              <span className="text-purple-400">{lightboxImage.image_type}</span>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Player Modal */}
       {showPlayer && (
         <EpisodePlayer episode={episode} onClose={() => setShowPlayer(false)} />

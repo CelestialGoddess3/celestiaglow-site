@@ -346,7 +346,7 @@ async def export_social_media(episode_id: str):
 
 @api_router.post("/seed")
 async def seed_data():
-    """Seed the database with Episode 1 and main characters"""
+    """Seed the database with Episodes and characters"""
     
     # Check if data already exists
     existing_episodes = await db.episodes.count_documents({})
@@ -355,7 +355,7 @@ async def seed_data():
     if existing_episodes > 0 and existing_characters > 0:
         return {"message": "Data already seeded", "episodes": existing_episodes, "characters": existing_characters}
     
-    # Seed Characters
+    # Seed Characters - Main cast + supporting
     characters_data = [
         {
             "name": "CelestialG",
@@ -382,6 +382,45 @@ async def seed_data():
             "color_secondary": "#C19A6B",
             "quote": "We just getting started.",
             "rap_verse": "Caramel frappé skin, built steady, no rush\nProvider every day, still creating with love\nHusband. Father. Stream nightly, stay live\nGaming hub buzzing when the moon hits the sky\nIndigenous wave fade clean on the side\nI don't say much, but my presence is wide\nProtect what I love, I don't flex, I provide\nLil Pants in the stars — yeah I'm cool with the ride"
+        },
+        {
+            "name": "Little Star",
+            "full_name": "Little Star",
+            "description": "The child of CelestialG and Lil Pants, a bundle of curiosity and cosmic energy. With a mix of their parents' beautiful features - warm caramel skin with golden undertones and soft curly hair that sparkles. Always asking questions and seeing magic in everything.",
+            "skin_tone": "Warm caramel with golden undertones",
+            "hair_style": "Soft curly puffs that sparkle like mini galaxies",
+            "personality_traits": ["Curious", "Imaginative", "Playful", "Sweet", "Energetic", "Dreamer", "Loving"],
+            "role": "Child, Dreamer, Heart of the Family",
+            "color_primary": "#E8C49A",
+            "color_secondary": "#FFD700",
+            "quote": "Look mama, look daddy!",
+            "rap_verse": "Little Star shining, I'm the heart of the crew\nAsking all the questions, learning something new\nMama teaches magic, daddy shows me games\nIn this cosmic family, love's our claim to fame"
+        },
+        {
+            "name": "Ancestral Elder",
+            "full_name": "The Ancestral Elder",
+            "description": "A wise spiritual presence who appears in moments of guidance. An elder ancestor with deep brown skin marked with constellation patterns that glow softly. Their voice echoes with the wisdom of generations, connecting the family to their Indigenous roots.",
+            "skin_tone": "Deep brown with glowing constellation patterns",
+            "hair_style": "Long silver locs adorned with small stars",
+            "personality_traits": ["Wise", "Patient", "Mystical", "Loving", "Protective", "Ancient", "Guiding"],
+            "role": "Spiritual Guide, Ancestor, Keeper of Wisdom",
+            "color_primary": "#4A3728",
+            "color_secondary": "#C0C0C0",
+            "quote": "The stars remember what we sometimes forget.",
+            "rap_verse": "From the ancient days, wisdom flows through time\nConstellations in my skin, ancestors in my rhyme\nWatch over my children, guide them through the night\nThe Elder stays present, keeping spirits bright"
+        },
+        {
+            "name": "DJ Nebula",
+            "full_name": "DJ Nebula",
+            "description": "The cosmic beatmaker and longtime friend of the family. A cool, laid-back artist with purple-tinted brown skin and hair that shifts colors like a nebula. Creates all the lo-fi beats that soundtrack their adventures.",
+            "skin_tone": "Purple-tinted brown",
+            "hair_style": "Color-shifting waves like a nebula cloud",
+            "personality_traits": ["Creative", "Chill", "Supportive", "Musical", "Loyal", "Vibe-setter"],
+            "role": "Beatmaker, Friend, Musical Soul",
+            "color_primary": "#8B5CF6",
+            "color_secondary": "#EC4899",
+            "quote": "Let the beat tell the story.",
+            "rap_verse": "DJ Nebula on the ones and twos\nCrafting cosmic beats, painting purple hues\nEvery track I make got that family sound\nLo-fi vibes floating, keeping love around"
         }
     ]
     
@@ -466,11 +505,91 @@ async def seed_data():
         ]
     }
     
-    episode = Episode(**episode1_data)
-    doc = serialize_doc(episode.model_dump())
-    await db.episodes.insert_one(doc)
+    episode1 = Episode(**episode1_data)
+    await db.episodes.insert_one(serialize_doc(episode1.model_dump()))
     
-    return {"message": "Data seeded successfully", "episodes": 1, "characters": 2}
+    # Seed Episode 2
+    episode2_data = {
+        "title": "Building Together",
+        "episode_number": 2,
+        "season": 1,
+        "format": "Musical / Rap Freestyle",
+        "audience": "All ages (clean language)",
+        "style": "Afro-Indigenous • Painterly • Cinematic • Light comedy",
+        "length": "~3–4 minutes",
+        "description": "CelestialG and Lil Pants show us what it means to build together - whether it's creating art, gaming, or raising their family. Little Star makes their first appearance, and we see the beautiful chaos of their creative household.",
+        "scenes": [
+            {
+                "id": str(uuid.uuid4()),
+                "scene_number": 1,
+                "title": "OPENING – THE COSMIC HOME",
+                "visual": "A cozy cosmic home floating among gentle nebulae. Warm light glows from windows shaped like constellations. Lo-fi beat fades in, slightly more upbeat (95–105 BPM).",
+                "camera": "Slow zoom into the home.",
+                "dialogue": [
+                    {"character": "CELESTIALG", "line_type": "spoken", "text": "Home is where the stars align."}
+                ]
+            },
+            {
+                "id": str(uuid.uuid4()),
+                "scene_number": 2,
+                "title": "CELESTIALG CREATING",
+                "visual": "CelestialG sits surrounded by floating holographic art pieces. Her hands move gracefully, pulling colors from the cosmos itself. Paintings of ancestors and future dreams orbit around her.",
+                "camera": "Circular tracking shot around her workspace.",
+                "dialogue": [
+                    {"character": "CELESTIALG", "line_type": "rap", "text": "Pulling dreams from the void, paint with starlight hands\nEvery stroke tells a story that the universe understands\nAncestors whisper colors I ain't even got names for\nCreating worlds for my babies, that's what mama came for\nLate nights with the canvas, coffee getting cold\nBut these visions in my spirit gotta be told\nBuilding something bigger than me, legacy in art\nEvery piece I make comes straight from the heart"}
+                ]
+            },
+            {
+                "id": str(uuid.uuid4()),
+                "scene_number": 3,
+                "title": "LIL PANTS GAMING",
+                "visual": "Cut to Lil Pants in his gaming setup. Multiple screens show cosmic games and chat streams. His calm demeanor contrasts with the explosive action on screen. Chat messages float by like shooting stars.",
+                "camera": "Over-the-shoulder shot, then face reveal.",
+                "dialogue": [
+                    {"character": "LIL PANTS", "line_type": "rap", "text": "Stream going live, community tuned in\nBuilding something real while I'm getting this win\nThey say gaming's just playing, nah it's deeper than that\nConnecting with people, building bonds that's a fact\nEvery sub, every follow is a friend in the stars\nLil Pants gaming hub reaching near and far\nProvide for my family while I do what I love\nController in my hands, blessed from above"}
+                ]
+            },
+            {
+                "id": str(uuid.uuid4()),
+                "scene_number": 4,
+                "title": "LITTLE STAR'S ENTRANCE",
+                "visual": "Little Star bursts into frame, trailing sparkles. Their energy is infectious, bouncing between both parents' spaces. They're holding a drawing that looks like both a game controller and a paintbrush merged together.",
+                "camera": "Dynamic tracking following Little Star's movement.",
+                "dialogue": [
+                    {"character": "LITTLE STAR", "line_type": "spoken", "text": "Look what I made! It's both of you together!"},
+                    {"character": "CELESTIALG", "line_type": "spoken", "text": "Baby, that's beautiful!"},
+                    {"character": "LIL PANTS", "line_type": "spoken", "text": "That's the one. Right there."}
+                ]
+            },
+            {
+                "id": str(uuid.uuid4()),
+                "scene_number": 5,
+                "title": "FAMILY FREESTYLE",
+                "visual": "All three together now. The room transforms as their energies combine - art pieces and gaming elements swirl together in a cosmic dance. Little Star's drawing floats at the center, glowing.",
+                "camera": "Wide shot pulling back to show the magical scene.",
+                "dialogue": [
+                    {"character": "ALL THREE", "line_type": "rap", "text": "Building together, that's the family way\nEvery single moment, we create every day\nPaint and pixels mixing, dreams taking flight\nCelestialG, Lil Pants, Little Star shining bright\nDon't need no blueprint, we design as we go\nLove is the foundation, watch the legacy grow"}
+                ]
+            },
+            {
+                "id": str(uuid.uuid4()),
+                "scene_number": 6,
+                "title": "CLOSING – FAMILY PORTRAIT",
+                "visual": "The family sits together, Little Star between them. Behind them, their cosmic home glows. Stars arrange to frame them like a living portrait.",
+                "camera": "Slow push in, then freeze frame becoming a painting.",
+                "dialogue": [
+                    {"character": "CELESTIALG", "line_type": "spoken", "text": "This right here? This is everything."},
+                    {"character": "LIL PANTS", "line_type": "spoken", "text": "Building together."},
+                    {"character": "LITTLE STAR", "line_type": "spoken", "text": "Family vibes!"}
+                ]
+            }
+        ]
+    }
+    
+    episode2 = Episode(**episode2_data)
+    await db.episodes.insert_one(serialize_doc(episode2.model_dump()))
+    
+    return {"message": "Data seeded successfully", "episodes": 2, "characters": 5}
 
 # Include the router in the main app
 app.include_router(api_router)

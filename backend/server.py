@@ -169,11 +169,40 @@ def deserialize_doc(doc):
 
 @api_router.get("/")
 async def root():
-    return {"message": "CelestialG & Lil Pants API", "version": "1.0"}
+    return {"message": "CelestiaGlow Universe API", "version": "2.0"}
+
+# ==================== SERIES ROUTES ====================
+
+@api_router.get("/series", response_model=List[Series])
+async def get_all_series():
+    series_list = await db.series.find({}, {"_id": 0}).to_list(100)
+    return [deserialize_doc(s) for s in series_list]
+
+@api_router.get("/series/{series_id}", response_model=Series)
+async def get_series(series_id: str):
+    series = await db.series.find_one({"id": series_id}, {"_id": 0})
+    if not series:
+        raise HTTPException(status_code=404, detail="Series not found")
+    return deserialize_doc(series)
+
+@api_router.post("/series", response_model=Series, status_code=201)
+async def create_series(input: SeriesCreate):
+    series = Series(**input.model_dump())
+    doc = serialize_doc(series.model_dump())
+    await db.series.insert_one(doc)
+    return series
+
+@api_router.get("/series/{series_id}/episodes", response_model=List[Episode])
+async def get_series_episodes(series_id: str):
+    episodes = await db.episodes.find({"series_id": series_id}, {"_id": 0}).to_list(100)
+    return [deserialize_doc(ep) for ep in episodes]
+
+# ==================== EPISODE ROUTES ====================
 
 @api_router.get("/episodes", response_model=List[Episode])
-async def get_episodes():
-    episodes = await db.episodes.find({}, {"_id": 0}).to_list(100)
+async def get_episodes(series_id: Optional[str] = None):
+    query = {"series_id": series_id} if series_id else {}
+    episodes = await db.episodes.find(query, {"_id": 0}).to_list(100)
     return [deserialize_doc(ep) for ep in episodes]
 
 @api_router.get("/episodes/{episode_id}", response_model=Episode)

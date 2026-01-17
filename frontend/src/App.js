@@ -822,22 +822,38 @@ const HomePage = () => {
 
 const EpisodesPage = () => {
   const [episodes, setEpisodes] = useState([]);
+  const [series, setSeries] = useState([]);
+  const [selectedSeries, setSelectedSeries] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchEpisodes = async () => {
+    const fetchData = async () => {
       try {
         await axios.post(`${API}/seed`);
-        const res = await axios.get(`${API}/episodes`);
-        setEpisodes(res.data);
+        await axios.post(`${API}/seed-books`);
+        
+        const [episodesRes, seriesRes] = await Promise.all([
+          axios.get(`${API}/episodes`),
+          axios.get(`${API}/series`)
+        ]);
+        
+        setEpisodes(episodesRes.data);
+        setSeries(seriesRes.data);
       } catch (e) {
-        console.error("Error fetching episodes:", e);
+        console.error("Error fetching data:", e);
       } finally {
         setLoading(false);
       }
     };
-    fetchEpisodes();
+    fetchData();
   }, []);
+
+  // Filter episodes based on selected series
+  const filteredEpisodes = selectedSeries 
+    ? episodes.filter(ep => ep.series_id === selectedSeries)
+    : episodes.filter(ep => !ep.series_id); // Show animated series (no series_id) by default
+
+  const currentSeriesInfo = series.find(s => s.id === selectedSeries);
 
   if (loading) {
     return <div className="min-h-screen flex items-center justify-center"><div className="loading-spinner" /></div>;
@@ -848,18 +864,57 @@ const EpisodesPage = () => {
       <StarField />
       <div className="max-w-6xl mx-auto px-4">
         <div className="page-header">
-          <h1 className="page-title">Episodes</h1>
-          <p className="page-subtitle">Explore the cosmic adventures of CelestialG & Lil Pants</p>
-          <Link to="/episodes/new" className="btn-primary mt-4" data-testid="create-episode-btn">
-            <Plus className="w-4 h-4" /> Create New Episode
-          </Link>
+          <h1 className="page-title">
+            {currentSeriesInfo ? currentSeriesInfo.title : "CelestialG & Lil Pants"}
+          </h1>
+          <p className="page-subtitle">
+            {currentSeriesInfo ? currentSeriesInfo.description?.slice(0, 100) + "..." : "Explore the cosmic animated adventures"}
+          </p>
         </div>
 
+        {/* Series Selector */}
+        <div className="series-selector mb-8">
+          <div className="series-tabs">
+            <button 
+              className={`series-tab ${!selectedSeries ? 'active' : ''}`}
+              onClick={() => setSelectedSeries(null)}
+              style={{ borderColor: !selectedSeries ? '#D4A574' : 'transparent' }}
+            >
+              <Film className="w-4 h-4" />
+              Animated Series
+            </button>
+            {series.map(s => (
+              <button 
+                key={s.id}
+                className={`series-tab ${selectedSeries === s.id ? 'active' : ''}`}
+                onClick={() => setSelectedSeries(s.id)}
+                style={{ borderColor: selectedSeries === s.id ? s.color_primary : 'transparent' }}
+              >
+                <Star className="w-4 h-4" style={{ color: s.color_primary }} />
+                {s.title.length > 25 ? s.title.slice(0, 22) + "..." : s.title}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {!selectedSeries && (
+          <div className="flex justify-end mb-4">
+            <Link to="/episodes/new" className="btn-primary" data-testid="create-episode-btn">
+              <Plus className="w-4 h-4" /> Create New Episode
+            </Link>
+          </div>
+        )}
+
         <div className="episodes-grid">
-          {episodes.map(ep => (
+          {filteredEpisodes.map(ep => (
             <Link key={ep.id} to={`/episodes/${ep.id}`} className="episode-card" data-testid={`episode-card-${ep.episode_number}`}>
-              <div className="episode-thumbnail" style={{ backgroundImage: `url(${COSMIC_IMAGES[ep.episode_number === 1 ? 'stars' : ep.episode_number === 2 ? 'home' : 'nebula']})` }}>
-                <span className="episode-badge">S{ep.season} E{ep.episode_number}</span>
+              <div className="episode-thumbnail" style={{ 
+                backgroundImage: `url(${COSMIC_IMAGES[Object.keys(COSMIC_IMAGES)[ep.episode_number % 6]]})`,
+                borderTop: currentSeriesInfo ? `3px solid ${currentSeriesInfo.color_primary}` : 'none'
+              }}>
+                <span className="episode-badge" style={{ background: currentSeriesInfo?.color_primary || '#D4A574' }}>
+                  {currentSeriesInfo ? `Ch.${ep.episode_number}` : `S${ep.season} E${ep.episode_number}`}
+                </span>
               </div>
               <div className="episode-info">
                 <h3>{ep.title}</h3>
@@ -873,14 +928,16 @@ const EpisodesPage = () => {
           ))}
         </div>
 
-        {episodes.length === 0 && (
+        {filteredEpisodes.length === 0 && (
           <div className="empty-state">
             <Film className="w-16 h-16 text-gray-600 mx-auto" />
             <h3>No Episodes Yet</h3>
-            <p>Create your first episode to get started!</p>
-            <Link to="/episodes/new" className="btn-primary mt-4">
-              <Plus className="w-4 h-4" /> Create Episode
-            </Link>
+            <p>{selectedSeries ? "This book series is being prepared..." : "Create your first episode to get started!"}</p>
+            {!selectedSeries && (
+              <Link to="/episodes/new" className="btn-primary mt-4">
+                <Plus className="w-4 h-4" /> Create Episode
+              </Link>
+            )}
           </div>
         )}
       </div>

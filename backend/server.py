@@ -870,6 +870,220 @@ async def seed_data():
     
     return {"message": "Data seeded successfully", "episodes": 2, "characters": 5}
 
+@api_router.post("/seed-books")
+async def seed_books():
+    """Seed the database with CelestiaGlow book series as animated episodes"""
+    
+    # Check if books already seeded
+    existing_series = await db.series.count_documents({"publisher": "Jacobs Brand / CelestiaGlow Publishing"})
+    if existing_series > 0:
+        series_list = await db.series.find({}, {"_id": 0}).to_list(10)
+        episode_count = await db.episodes.count_documents({"series_id": {"$exists": True, "$ne": None}})
+        return {"message": "Books already seeded", "series": len(series_list), "episodes": episode_count}
+    
+    # Create the main series
+    book_series = [
+        {
+            "title": "The Celestial Glow: Aurora of the First Light",
+            "author": "Areonia Jacobs",
+            "publisher": "Jacobs Brand / CelestiaGlow Publishing",
+            "description": "The origin story of Aurora, the divine creator of light. Follow her journey from the first spark of existence through the creation of worlds, the battle between light and shadow, and her eternal promise to all creation.",
+            "style": "Celestial • Creation Mythology • Divine Fantasy",
+            "color_primary": "#FFD700",
+            "color_secondary": "#FF6B35",
+        },
+        {
+            "title": "The Cosmic Crystalline Tome",
+            "author": "Areonia Jacobs",
+            "publisher": "Jacobs Brand / CelestiaGlow Publishing",
+            "description": "Enter the Eternal Library where Lyren and Saphyra guard the wisdom of the cosmos. A tale of crystalline knowledge, infinite shelves, and the sacred duty of preserving universal truth.",
+            "style": "Cosmic Library • Mystical Knowledge • Crystal Magic",
+            "color_primary": "#00CED1",
+            "color_secondary": "#9370DB",
+        },
+        {
+            "title": "The Celestial Grimoire",
+            "author": "Areonia Jacobs",
+            "publisher": "Jacobs Brand / CelestiaGlow Publishing",
+            "description": "The sacred book of celestial magic. Follow Serai and Kael as they discover the Flame of Remembrance and unlock the ancient wisdom of the Grimoire.",
+            "style": "Sacred Magic • Ancient Wisdom • Spiritual Journey",
+            "color_primary": "#8B4513",
+            "color_secondary": "#FFD700",
+        },
+        {
+            "title": "The Celestial Path: The Goddess's Return",
+            "author": "Areonia Jacobs",
+            "publisher": "Jacobs Brand / CelestiaGlow Publishing",
+            "description": "Aurora descends from the divine realm to walk among mortals. Through Elyra, witness the Gathering of Dawns and the goddess's promise of return.",
+            "style": "Divine Return • Mortal Realm • Sacred Path",
+            "color_primary": "#E6E6FA",
+            "color_secondary": "#FFB6C1",
+        },
+        {
+            "title": "High Celestial Creator & Guide",
+            "author": "Areonia Jacobs",
+            "publisher": "Jacobs Brand / CelestiaGlow Publishing",
+            "description": "The complete guide to the Glow Realm. Witness the birth of the elements, the awakening of life, the Seven Luminaries, and the age of expansion across all creation.",
+            "style": "World-Building • Elemental Magic • Cosmic Evolution",
+            "color_primary": "#9B59B6",
+            "color_secondary": "#3498DB",
+        }
+    ]
+    
+    created_series = []
+    for series_data in book_series:
+        series = Series(**series_data)
+        doc = serialize_doc(series.model_dump())
+        await db.series.insert_one(doc)
+        created_series.append(series)
+    
+    # Create episodes for Book 1: The Celestial Glow
+    book1_series_id = created_series[0].id
+    book1_episodes = [
+        {
+            "title": "The First Light",
+            "episode_number": 1,
+            "season": 1,
+            "series_id": book1_series_id,
+            "format": "Animated • Narrated",
+            "audience": "All ages",
+            "style": "Celestial • Mythological • Cinematic",
+            "length": "~4–5 minutes",
+            "description": "In the beginning, there was only stillness—an infinite expanse of potential waiting to be realized. Then came the first light: Aurora.",
+            "scenes": [
+                {"id": str(uuid.uuid4()), "scene_number": 1, "title": "THE VOID BEFORE CREATION",
+                 "visual": "Absolute darkness. Not emptiness, but infinite potential. Slowly, a single point of golden light appears in the center, pulsing like a heartbeat.",
+                 "camera": "Extreme wide shot slowly pushing in toward the light.",
+                 "dialogue": [{"character": "NARRATOR", "line_type": "narration", "text": "Before time had a name, before space knew distance, there was only the quiet breath of possibility. And within that breath... a spark."}]},
+                {"id": str(uuid.uuid4()), "scene_number": 2, "title": "AURORA'S AWAKENING",
+                 "visual": "The light expands, revealing Aurora—a luminous feminine form made of pure golden light, her hair flowing like solar flares, eyes like twin suns.",
+                 "camera": "Slow reveal, circular tracking shot around Aurora.",
+                 "dialogue": [{"character": "AURORA", "line_type": "spoken", "text": "I am... I am becoming."}]},
+                {"id": str(uuid.uuid4()), "scene_number": 3, "title": "THE FIRST CREATION",
+                 "visual": "Aurora raises her hands, and from her fingertips flow rivers of light that become stars, galaxies, nebulae—creation exploding into existence.",
+                 "camera": "Dynamic tracking following the streams of creation.",
+                 "dialogue": [{"character": "NARRATOR", "line_type": "narration", "text": "With her first breath, she exhaled infinity. With her first thought, she dreamed reality into being."}]},
+                {"id": str(uuid.uuid4()), "scene_number": 4, "title": "THE SONG OF LIGHT",
+                 "visual": "Aurora begins to sing, her voice becoming visible as waves of golden energy that paint the cosmos with color and form.",
+                 "camera": "Wide cosmic shot with Aurora at center, creation spiraling outward.",
+                 "dialogue": [{"character": "AURORA", "line_type": "sung", "text": "From silence I rise, from darkness I bloom, I am the first light that conquers the gloom."}]}
+            ]
+        },
+        {
+            "title": "The Tapestry of Worlds",
+            "episode_number": 2,
+            "season": 1,
+            "series_id": book1_series_id,
+            "format": "Animated • Narrated",
+            "audience": "All ages",
+            "style": "Celestial • Mythological • Cinematic",
+            "length": "~4–5 minutes",
+            "description": "Aurora weaves the fabric of reality, creating worlds upon worlds, each a unique thread in the infinite tapestry of existence.",
+            "scenes": [
+                {"id": str(uuid.uuid4()), "scene_number": 1, "title": "THE COSMIC LOOM",
+                 "visual": "Aurora stands before an enormous loom made of starlight, threads of various colors representing different dimensions and realities.",
+                 "camera": "Establishing shot of the loom, then close-up on Aurora's hands.",
+                 "dialogue": [{"character": "NARRATOR", "line_type": "narration", "text": "Each thread a universe. Each weave a story. Aurora, the eternal weaver, saw not just what was—but what could be."}]},
+                {"id": str(uuid.uuid4()), "scene_number": 2, "title": "WORLDS TAKING FORM",
+                 "visual": "As Aurora weaves, spheres of light form—planets, moons, suns—each one unique, some crystal, some fire, some water.",
+                 "camera": "Tracking shot following a single thread as it becomes a world.",
+                 "dialogue": [{"character": "AURORA", "line_type": "spoken", "text": "You shall be a world of crystal song... and you, a realm of eternal spring... and you—you shall hold my heart."}]},
+                {"id": str(uuid.uuid4()), "scene_number": 3, "title": "THE GLOW REALM EMERGES",
+                 "visual": "A particularly bright thread forms into the Glow Realm—a world of luminescent beauty, aurora-lit skies, and crystal forests.",
+                 "camera": "Zoom into the Glow Realm, exploring its ethereal landscapes.",
+                 "dialogue": [{"character": "NARRATOR", "line_type": "narration", "text": "And from her deepest love emerged the Glow Realm—the first world to hold consciousness, the first world to remember its creator."}]}
+            ]
+        }
+    ]
+    
+    for ep_data in book1_episodes:
+        ep = Episode(**ep_data)
+        await db.episodes.insert_one(serialize_doc(ep.model_dump()))
+    
+    # Create episodes for Book 5: High Celestial Creator & Guide (The most comprehensive)
+    book5_series_id = created_series[4].id
+    book5_episodes = [
+        {
+            "title": "The First Pulse of Divinity",
+            "episode_number": 1,
+            "season": 1,
+            "series_id": book5_series_id,
+            "format": "Animated • Narrated",
+            "audience": "All ages",
+            "style": "Celestial • Mythological • Cinematic",
+            "length": "~5–6 minutes",
+            "description": "Before sound, before sight, before separation, there was stillness. Then came the first motion: a pulse that would echo through eternity.",
+            "scenes": [
+                {"id": str(uuid.uuid4()), "scene_number": 1, "title": "THE ETERNAL STILLNESS",
+                 "visual": "Pure potential—not void, but infinite possibility. A darkness that shimmers with unseen energy, waiting to be born.",
+                 "camera": "Static wide shot, imperceptible movement building.",
+                 "dialogue": [{"character": "NARRATOR", "line_type": "narration", "text": "Before sound, before sight, before separation, there was stillness. Not void—potential. Every possibility rested within that quiet, coiled like a heartbeat waiting to be born."}]},
+                {"id": str(uuid.uuid4()), "scene_number": 2, "title": "THE FIRST PULSE",
+                 "visual": "A ripple of golden energy pulses outward from the center—the first motion of existence. Light begins to weave through the silence.",
+                 "camera": "Push in to the pulse, then follow the ripple outward.",
+                 "dialogue": [{"character": "NARRATOR", "line_type": "narration", "text": "Then came the first motion: a pulse. It did not echo through space, for space did not yet exist. It echoed through being."}]},
+                {"id": str(uuid.uuid4()), "scene_number": 3, "title": "THE BREATH OF BECOMING",
+                 "visual": "Aurora's form coalesces from the light—radiant, slow, eternal. Each exhale unfolds into new spectrums of light.",
+                 "camera": "Slow reveal of Aurora's divine form.",
+                 "dialogue": [{"character": "AURORA", "line_type": "spoken", "text": "I am the thought that desired to know itself. I am creation's first breath."}]},
+                {"id": str(uuid.uuid4()), "scene_number": 4, "title": "BIRTH OF THE GLOW REALM",
+                 "visual": "Aurora breathes upon a luminous veil, igniting it with colors unseen—hues of empathy, sound made visible, intention woven into texture.",
+                 "camera": "Wide shot of the Glow Realm forming, aurora forests and memory oceans.",
+                 "dialogue": [{"character": "NARRATOR", "line_type": "narration", "text": "This was the Glow Realm, the first world where love had structure, shape, and touch. Neither heaven nor earth, but the place where both learned to speak."}]},
+                {"id": str(uuid.uuid4()), "scene_number": 5, "title": "THE SEVEN LUMINARIES",
+                 "visual": "Seven luminous beings emerge from Aurora's spectrum—Solyn of flame, Auralis of reflection, Veyra of song, Ethon of order, Lunara of dreams, Cael of motion, Serai of compassion.",
+                 "camera": "Panoramic shot of all seven Luminaries surrounding Aurora.",
+                 "dialogue": [{"character": "AURORA", "line_type": "spoken", "text": "You are my light divided into purpose. Together, you shall guide all creation."}]}
+            ]
+        },
+        {
+            "title": "The Birth of the Elements",
+            "episode_number": 2,
+            "season": 1,
+            "series_id": book5_series_id,
+            "format": "Animated • Narrated",
+            "audience": "All ages",
+            "style": "Celestial • Mythological • Cinematic",
+            "length": "~5–6 minutes",
+            "description": "From Aurora's essence emerge the five sacred elements—Air, Fire, Water, Earth, and Spirit—each carrying divine purpose.",
+            "scenes": [
+                {"id": str(uuid.uuid4()), "scene_number": 1, "title": "THE DREAM OF STRUCTURE",
+                 "visual": "Aurora places her hands upon the glowing soil. Ripples of pure intention form, and mountains exhale into being.",
+                 "camera": "Close-up on Aurora's hands, pull back to reveal landscapes forming.",
+                 "dialogue": [{"character": "NARRATOR", "line_type": "narration", "text": "After the first dawn, Aurora beheld her creation and smiled. It was perfect, yet still—too still. Creation was no longer thought—it was touch."}]},
+                {"id": str(uuid.uuid4()), "scene_number": 2, "title": "AERIS - THE BREATH",
+                 "visual": "Aurora exhales, and the first wind dances across the realm—invisible, curious, free. Aeris, the Element of Breath, is born.",
+                 "camera": "Tracking shot following the wind across landscapes.",
+                 "dialogue": [{"character": "AURORA", "line_type": "spoken", "text": "Be free. Carry my whispers to every corner of existence."}]},
+                {"id": str(uuid.uuid4()), "scene_number": 3, "title": "IGNIS - THE FLAME",
+                 "visual": "A spark ignites from Aurora's core, bursting into a sun. Ignis, the Element of Flame, blazes with purpose.",
+                 "camera": "Dynamic shot of fire spreading across the realm, illuminating everything.",
+                 "dialogue": [{"character": "NARRATOR", "line_type": "narration", "text": "Its fire lit the stars and gave energy to every being that would ever act in love or faith."}]},
+                {"id": str(uuid.uuid4()), "scene_number": 4, "title": "LYRA - THE FLOW",
+                 "visual": "Aurora weeps tears of beauty. Rivers of liquid light rise, shimmering with emotion. Lyra, the Element of Flow, is born.",
+                 "camera": "Flowing camera movement following water through crystal valleys.",
+                 "dialogue": [{"character": "AURORA", "line_type": "spoken", "text": "Teach them that power can be gentle. That even the stillest depths hold divine truth."}]},
+                {"id": str(uuid.uuid4()), "scene_number": 5, "title": "SOLARA AND AETHERIS",
+                 "visual": "Starlight solidifies into mountains and forests—Solara, the Element of Form. Then from Aurora's heart, the fifth element—Aetheris, pure Spirit—wraps everything in soft luminescence.",
+                 "camera": "Split screen showing Earth forming and Spirit connecting all.",
+                 "dialogue": [{"character": "NARRATOR", "line_type": "narration", "text": "And thus, the five sacred elements danced together—Air, Fire, Water, Earth, and Spirit—each an echo of the Creator's own nature."}]}
+            ]
+        }
+    ]
+    
+    for ep_data in book5_episodes:
+        ep = Episode(**ep_data)
+        await db.episodes.insert_one(serialize_doc(ep.model_dump()))
+    
+    total_episodes = len(book1_episodes) + len(book5_episodes)
+    
+    return {
+        "message": "Books seeded successfully as animated series",
+        "series_created": len(created_series),
+        "episodes_created": total_episodes,
+        "series": [{"id": s.id, "title": s.title} for s in created_series]
+    }
+
 # Include the router in the main app
 app.include_router(api_router)
 

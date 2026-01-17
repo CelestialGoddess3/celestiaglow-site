@@ -29,7 +29,7 @@ EMERGENT_LLM_KEY = os.environ.get('EMERGENT_LLM_KEY')
 image_gen = OpenAIImageGeneration(api_key=EMERGENT_LLM_KEY) if EMERGENT_LLM_KEY else None
 
 # Create the main app without a prefix
-app = FastAPI(title="CelestialG & Lil Pants API")
+app = FastAPI(title="CelestiaGlow Universe API")
 
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
@@ -38,7 +38,7 @@ api_router = APIRouter(prefix="/api")
 
 class DialogueLine(BaseModel):
     character: str
-    line_type: str = "spoken"  # spoken, rap, sung
+    line_type: str = "spoken"  # spoken, narration, sung, internal
     text: str
 
 class Scene(BaseModel):
@@ -49,16 +49,41 @@ class Scene(BaseModel):
     camera: str
     dialogue: List[DialogueLine] = []
 
+# Series model to support multiple book series
+class Series(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    title: str
+    author: str = "Areonia Jacobs"
+    publisher: str = "Jacobs Brand / CelestiaGlow Publishing"
+    description: str = ""
+    style: str = "Celestial • Mythological • Spiritual"
+    color_primary: str = "#D4A574"
+    color_secondary: str = "#8B5CF6"
+    cover_image: str = ""
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class SeriesCreate(BaseModel):
+    title: str
+    author: str = "Areonia Jacobs"
+    publisher: str = "Jacobs Brand / CelestiaGlow Publishing"
+    description: str = ""
+    style: str = "Celestial • Mythological • Spiritual"
+    color_primary: str = "#D4A574"
+    color_secondary: str = "#8B5CF6"
+    cover_image: str = ""
+
 class Episode(BaseModel):
     model_config = ConfigDict(extra="ignore")
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     title: str
     episode_number: int
     season: int = 1
-    format: str = "Musical / Rap Freestyle"
-    audience: str = "All ages (clean language)"
-    style: str = "Afro-Indigenous • Painterly • Cinematic • Light comedy"
-    length: str = "~3–4 minutes"
+    series_id: Optional[str] = None  # Link to parent series
+    format: str = "Animated • Narrated"
+    audience: str = "All ages"
+    style: str = "Celestial • Mythological • Cinematic"
+    length: str = "~3–5 minutes"
     description: str = ""
     scenes: List[Scene] = []
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
@@ -68,10 +93,11 @@ class EpisodeCreate(BaseModel):
     title: str
     episode_number: int
     season: int = 1
-    format: str = "Musical / Rap Freestyle"
-    audience: str = "All ages (clean language)"
-    style: str = "Afro-Indigenous • Painterly • Cinematic • Light comedy"
-    length: str = "~3–4 minutes"
+    series_id: Optional[str] = None
+    format: str = "Animated • Narrated"
+    audience: str = "All ages"
+    style: str = "Celestial • Mythological • Cinematic"
+    length: str = "~3–5 minutes"
     description: str = ""
     scenes: List[Scene] = []
 

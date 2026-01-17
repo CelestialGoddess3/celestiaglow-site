@@ -1680,3 +1680,57 @@ body {
 .animate-spin {
   animation: spin 1s linear infinite;
 }
+
+/* ==================== SERIES SELECTOR ==================== */
+.series-selector {
+  margin-bottom: 2rem;
+}
+
+.series-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.series-tab {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0.5rem;
+  color: #9CA3AF;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+
+.series-tab:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: white;
+}
+
+.series-tab.active {
+  background: rgba(255, 255, 255, 0.05);
+  color: white;
+}
+
+@media (max-width: 768px) {
+  .series-tabs {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+  }
+  
+  .series-tab {
+    flex-shrink: 0;
+  }
+}

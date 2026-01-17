@@ -2,12 +2,12 @@ import React, { useEffect, useState, useCallback, useRef } from "react";
 import "@/App.css";
 import { BrowserRouter, Routes, Route, Link, useParams, useNavigate } from "react-router-dom";
 import axios from "axios";
-import { Play, Pause, Star, Users, Film, Home, Menu, X, ChevronRight, Sparkles, Mic2, Camera, Eye, Plus, Edit, Trash2, Save, Square, SkipBack, SkipForward, Volume2, VolumeX, Download, Share2, Youtube, Twitter, Instagram, FileText, FileJson, Maximize, Minimize } from "lucide-react";
+import { Play, Pause, Star, Users, Film, Home, Menu, X, ChevronRight, Sparkles, Mic2, Camera, Eye, Plus, Edit, Trash2, Save, Square, SkipBack, SkipForward, Volume2, VolumeX, Download, Share2, Youtube, Twitter, Instagram, FileText, FileJson, Maximize, Minimize, Image, Loader2, RefreshCw, ChevronLeft, Grid3X3 } from "lucide-react";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
-// Cosmic background images
+// Cosmic background images (fallbacks)
 const COSMIC_IMAGES = {
   hero: "https://images.unsplash.com/photo-1528722828814-77b9b83aafb2",
   nebula: "https://images.unsplash.com/photo-1530253051357-e0b79ee40459",

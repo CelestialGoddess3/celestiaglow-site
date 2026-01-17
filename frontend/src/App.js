@@ -96,6 +96,9 @@ const EpisodePlayer = ({ episode, onClose }) => {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showDialogue, setShowDialogue] = useState(true);
   const [dialogueIndex, setDialogueIndex] = useState(0);
+  const [sceneImages, setSceneImages] = useState({});
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [loadingImages, setLoadingImages] = useState(false);
   const audioRef = useRef(null);
   const playerRef = useRef(null);
   const intervalRef = useRef(null);
@@ -103,6 +106,37 @@ const EpisodePlayer = ({ episode, onClose }) => {
   const currentScene = episode?.scenes?.[currentSceneIndex];
   const totalScenes = episode?.scenes?.length || 0;
   const progress = totalScenes > 0 ? ((currentSceneIndex + 1) / totalScenes) * 100 : 0;
+  
+  // Get images for current scene
+  const currentSceneImages = currentScene ? (sceneImages[currentScene.id] || []) : [];
+  const currentImage = currentSceneImages[currentImageIndex];
+
+  // Fetch images for the episode
+  useEffect(() => {
+    const fetchImages = async () => {
+      if (!episode?.id) return;
+      setLoadingImages(true);
+      try {
+        const res = await axios.get(`${API}/episodes/${episode.id}/images`);
+        // Group images by scene_id
+        const grouped = {};
+        res.data.forEach(img => {
+          if (!grouped[img.scene_id]) grouped[img.scene_id] = [];
+          grouped[img.scene_id].push(img);
+        });
+        setSceneImages(grouped);
+      } catch (e) {
+        console.error("Error fetching images:", e);
+      }
+      setLoadingImages(false);
+    };
+    fetchImages();
+  }, [episode?.id]);
+
+  // Reset image index when scene changes
+  useEffect(() => {
+    setCurrentImageIndex(0);
+  }, [currentSceneIndex]);
 
   useEffect(() => {
     // Auto-advance scenes when playing

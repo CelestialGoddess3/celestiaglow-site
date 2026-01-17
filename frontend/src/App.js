@@ -87,8 +87,13 @@ const CharacterCard = ({ character, detailed = false }) => {
       className={`character-card ${isPrimary ? 'celestialg' : 'lilpants'}`}
       data-testid={`character-card-${character.name.toLowerCase().replace(' ', '-')}`}
     >
-      <div className="character-avatar" style={{ background: `linear-gradient(135deg, ${character.color_primary}, ${character.color_secondary})` }}>
-        <span className="text-4xl">{isPrimary ? '✨' : '🎮'}</span>
+      <div className="character-portrait-container">
+        <img 
+          src={CHARACTER_ART} 
+          alt={character.name}
+          className={`character-portrait ${isPrimary ? 'celestialg-portrait' : 'lilpants-portrait'}`}
+        />
+        <div className="character-glow" style={{ background: `radial-gradient(circle, ${character.color_primary}40 0%, transparent 70%)` }} />
       </div>
       <h3 className="text-2xl font-bold mt-4" style={{ color: character.color_primary }}>{character.name}</h3>
       <p className="text-gray-300 text-sm mt-1">{character.role}</p>
